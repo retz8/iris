@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body style="margin:0;padding:0;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.6;color:#24292f;background:#ffffff;">
+  <div style="max-width:480px;margin:0 auto;padding:20px;">
+
+    <div style="font-family:'Consolas',Verdana;font-size:13px;line-height:1.5;color:#000000;white-space:pre;"><span style="color:#0000ff;">def</span> <span style="color:#795e26;">_drifted_confirms</span>(<span style="color:#0000ff;">self</span>):
+    <span style="color:#af00db;">if</span> <span style="color:#0000ff;">not</span> <span style="color:#0000ff;">self</span>.<span style="color:#001080;">drift</span>:
+        <span style="color:#af00db;">return</span> <span style="color:#795e26;">len</span>(<span style="color:#0000ff;">self</span>.<span style="color:#001080;">confirms</span>)
+    <span style="color:#001080;">kept</span> = []
+    <span style="color:#af00db;">for</span> <span style="color:#001080;">idx</span>, <span style="color:#001080;">fs</span> <span style="color:#0000ff;">in</span> <span style="color:#0000ff;">self</span>.<span style="color:#001080;">confirms</span>:
+        <span style="color:#001080;">fs</span> = <span style="color:#267f99;">set</span>(<span style="color:#001080;">fs</span>)
+        <span style="color:#af00db;">if</span> <span style="color:#0000ff;">not</span> <span style="color:#001080;">fs</span> <span style="color:#0000ff;">or</span> <span style="color:#795e26;">all</span>(<span style="color:#795e26;">len</span>(<span style="color:#001080;">fs</span> &amp; <span style="color:#267f99;">set</span>(<span style="color:#001080;">k</span>)) == <span style="color:#098658;">0</span> <span style="color:#af00db;">for</span> <span style="color:#001080;">_</span>, <span style="color:#001080;">k</span> <span style="color:#0000ff;">in</span> <span style="color:#001080;">kept</span>):
+            <span style="color:#001080;">kept</span>.<span style="color:#795e26;">append</span>((<span style="color:#001080;">idx</span>, <span style="color:#001080;">fs</span>))
+    <span style="color:#af00db;">return</span> <span style="color:#795e26;">len</span>(<span style="color:#001080;">kept</span>)</div>
+
+    <br><br><br>
+
+    <p style="font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:20px;text-align:center;margin:0 0 24px 0;">Before scrolling: what does this do?</p>
+
+    <div style="text-align:center;padding:32px 0;margin-bottom:48px;">
+      <div style="width:4px;height:4px;background-color:#6e7781;border-radius:50%;opacity:0.4;margin:0 auto 8px;"></div>
+      <div style="width:4px;height:4px;background-color:#6e7781;border-radius:50%;opacity:0.4;margin:0 auto 8px;"></div>
+      <div style="width:4px;height:4px;background-color:#6e7781;border-radius:50%;opacity:0.4;margin:0 auto;"></div>
+    </div>
+
+    <h3 style="font-family:Georgia,'Times New Roman',serif;font-size:20px;font-weight:600;color:#24292f;margin:0 0 16px 0;">The Breakdown</h3>
+    <ul style="list-style:none;padding:0;margin:0;">
+      <li style="margin-bottom:24px;line-height:1.7;font-size:16px;"><strong style="color:#24292f;font-weight:600;">What it does:</strong> Counts how many confirmations of a learned fact are truly independent, greedily keeping one only if the files its task edited share nothing with any confirmation already kept. Tasks that edited no files always count.</li>
+      <li style="margin-bottom:24px;line-height:1.7;font-size:16px;"><strong style="color:#24292f;font-weight:600;">Key responsibility:</strong> It gates promotion in TokenEconomizer's fact lifecycle. A fact a coding agent learned about a repository stays a candidate until three independent tasks confirm it, and only then is injected into future agent sessions.</li>
+      <li style="line-height:1.7;font-size:16px;"><strong style="color:#24292f;font-weight:600;">The clever part:</strong> Three confirmations from tasks touching the same file prove little, since the fact may only hold there. Disjoint file sets show it held across the codebase. Environment facts set drift=False and skip this, because edited files don't matter.</li>
+    </ul>
+
+    <div style="height:1px;background-color:#d0d7de;margin:24px 0;"></div>
+
+    <h3 style="font-family:Georgia,'Times New Roman',serif;font-size:20px;font-weight:600;color:#24292f;margin:0 0 16px 0;">Project Context</h3>
+    <p style="margin:0 0 32px 0;font-size:16px;color:#57606a;line-height:1.7;">
+      From <a href="https://github.com/microsoft/TokenEconomizer" style="color:#0969da;text-decoration:none;">microsoft/TokenEconomizer</a> — <a href="https://github.com/microsoft/TokenEconomizer/blob/main/tokeneconomizer/microskills/lifecycle.py#L80-L88" style="color:#0969da;text-decoration:none;">tokeneconomizer/microskills/lifecycle.py</a>. TokenEconomizer, from Microsoft Research and UC Berkeley, is a plugin that cuts the cost of coding agents like Claude Code, Codex and the GitHub Copilot CLI by learning from earlier sessions in the same repository.
+    </p>
+
+    <div style="padding-top:20px;border-top:1px solid #d0d7de;font-size:13px;color:#57606a;">
+      LANGUAGES_LIST | <a href="https://iris-codes.com/snippet/unsubscribe?token=UNSUBSCRIBE_TOKEN" style="color:#57606a;text-decoration:none;">Unsubscribe</a>
+    </div>
+
+  </div>
+</body>
+</html>

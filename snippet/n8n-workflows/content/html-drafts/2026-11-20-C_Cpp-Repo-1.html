@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body style="margin:0;padding:0;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.6;color:#24292f;background:#ffffff;">
+  <div style="max-width:480px;margin:0 auto;padding:20px;">
+
+    <div style="font-family:'Consolas',Verdana;font-size:13px;line-height:1.5;color:#000000;white-space:pre;"><span style="color:#0000ff;">struct</span> <span style="color:#267f99;">sink_event</span> {
+    <span style="color:#0000ff;">alignas</span>(<span style="color:#098658;">64</span>) <span style="color:#267f99;">std</span>::<span style="color:#267f99;">atomic</span>&lt;<span style="color:#267f99;">uint32_t</span>&gt; <span style="color:#001080;">count</span>{<span style="color:#098658;">0</span>};
+    <span style="color:#267f99;">std</span>::<span style="color:#267f99;">atomic</span>&lt;<span style="color:#267f99;">uint32_t</span>&gt; <span style="color:#001080;">sleepers</span>{<span style="color:#098658;">0</span>};
+
+    <span style="color:#6a9955;">// Parks once unless ready(); true if it parked.</span>
+    <span style="color:#0000ff;">template</span> &lt;<span style="color:#0000ff;">typename</span> <span style="color:#267f99;">Ready</span>&gt; <span style="color:#267f99;">bool</span> <span style="color:#795e26;">park</span>(<span style="color:#267f99;">Ready</span> <span style="color:#001080;">ready</span>) {
+        <span style="color:#0000ff;">const</span> <span style="color:#267f99;">uint32_t</span> <span style="color:#001080;">seen</span> = <span style="color:#001080;">count</span>.<span style="color:#795e26;">load</span>();
+        <span style="color:#001080;">sleepers</span>.<span style="color:#795e26;">fetch_add</span>(<span style="color:#098658;">1</span>);
+        <span style="color:#0000ff;">const</span> <span style="color:#267f99;">bool</span> <span style="color:#001080;">parks</span> = !<span style="color:#795e26;">ready</span>();
+        <span style="color:#af00db;">if</span> (<span style="color:#001080;">parks</span>) { <span style="color:#001080;">ssd</span>::<span style="color:#001080;">platform</span>::<span style="color:#795e26;">wait_on</span>(<span style="color:#001080;">count</span>, <span style="color:#001080;">seen</span>); }
+        <span style="color:#001080;">sleepers</span>.<span style="color:#795e26;">fetch_sub</span>(<span style="color:#098658;">1</span>, <span style="color:#267f99;">std</span>::<span style="color:#001080;">memory_order_relaxed</span>);
+        <span style="color:#af00db;">return</span> <span style="color:#001080;">parks</span>;
+    }
+    <span style="color:#267f99;">void</span> <span style="color:#795e26;">notify</span>() {
+        <span style="color:#001080;">count</span>.<span style="color:#795e26;">fetch_add</span>(<span style="color:#098658;">1</span>);
+        <span style="color:#af00db;">if</span> (<span style="color:#001080;">sleepers</span>.<span style="color:#795e26;">load</span>()) { <span style="color:#001080;">ssd</span>::<span style="color:#001080;">platform</span>::<span style="color:#795e26;">wake_all</span>(<span style="color:#001080;">count</span>); }
+    }
+};</div>
+
+    <br><br><br>
+
+    <p style="font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:20px;text-align:center;margin:0 0 24px 0;">Before scrolling: what does this do?</p>
+
+    <div style="text-align:center;padding:32px 0;margin-bottom:48px;">
+      <div style="width:4px;height:4px;background-color:#6e7781;border-radius:50%;opacity:0.4;margin:0 auto 8px;"></div>
+      <div style="width:4px;height:4px;background-color:#6e7781;border-radius:50%;opacity:0.4;margin:0 auto 8px;"></div>
+      <div style="width:4px;height:4px;background-color:#6e7781;border-radius:50%;opacity:0.4;margin:0 auto;"></div>
+    </div>
+
+    <h3 style="font-family:Georgia,'Times New Roman',serif;font-size:20px;font-weight:600;color:#24292f;margin:0 0 16px 0;">The Breakdown</h3>
+    <ul style="list-style:none;padding:0;margin:0;">
+      <li style="margin-bottom:24px;line-height:1.7;font-size:16px;"><strong style="color:#24292f;font-weight:600;">What it does:</strong> Lets worker threads sleep until notified without a mutex: a waiter snapshots a counter, registers as a sleeper, rechecks its condition, and parks only while the counter is unchanged. Notify bumps the counter and wakes sleepers.</li>
+      <li style="margin-bottom:24px;line-height:1.7;font-size:16px;"><strong style="color:#24292f;font-weight:600;">Key responsibility:</strong> It coordinates the CPU worker threads in inferssd's SSD path, where mixture-of-experts weights stream off disk. Coordinator and worker threads park on these events between phases of a computation instead of spinning.</li>
+      <li style="line-height:1.7;font-size:16px;"><strong style="color:#24292f;font-weight:600;">The clever part:</strong> wait_on(count, seen) only sleeps while count still equals seen, so a notify landing between the recheck and the sleep is never lost. And because notify checks sleepers first, waking nobody costs no system call at all.</li>
+    </ul>
+
+    <div style="height:1px;background-color:#d0d7de;margin:24px 0;"></div>
+
+    <h3 style="font-family:Georgia,'Times New Roman',serif;font-size:20px;font-weight:600;color:#24292f;margin:0 0 16px 0;">Project Context</h3>
+    <p style="margin:0 0 32px 0;font-size:16px;color:#57606a;line-height:1.7;">
+      From <a href="https://github.com/wici-ai/inferssd" style="color:#0969da;text-decoration:none;">wici-ai/inferssd</a> — <a href="https://github.com/wici-ai/inferssd/blob/main/engine/ggml/src/ggml-cpu/ssd/cpu-sink.cpp#L240-L257" style="color:#0969da;text-decoration:none;">engine/ggml/src/ggml-cpu/ssd/cpu-sink.cpp</a>. inferssd builds on llama.cpp to run mixture-of-experts models larger than your RAM or VRAM from an SSD, using standard GGUF files, with browser chat and an OpenAI-compatible API on macOS, Windows and Linux.
+    </p>
+
+    <div style="padding-top:20px;border-top:1px solid #d0d7de;font-size:13px;color:#57606a;">
+      LANGUAGES_LIST | <a href="https://iris-codes.com/snippet/unsubscribe?token=UNSUBSCRIBE_TOKEN" style="color:#57606a;text-decoration:none;">Unsubscribe</a>
+    </div>
+
+  </div>
+</body>
+</html>

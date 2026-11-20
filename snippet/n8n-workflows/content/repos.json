@@ -1328,5 +1328,41 @@
     "snippets": [
       "redis/redis/blob/unstable/src/evict.c"
     ]
+  },
+  "deepseek-ai/DeepInfer": {
+    "count": 1,
+    "snippets": [
+      "deepseek-ai/DeepInfer/blob/main/deepinfer/model_executor/models/v4_modules/engram_metadata.py"
+    ]
+  },
+  "microsoft/TokenEconomizer": {
+    "count": 1,
+    "snippets": [
+      "microsoft/TokenEconomizer/blob/main/tokeneconomizer/microskills/lifecycle.py"
+    ]
+  },
+  "rivet-dev/open-orange": {
+    "count": 1,
+    "snippets": [
+      "rivet-dev/open-orange/blob/main/packages/runtime-node/src/bindings/durable-objects/ordering.ts"
+    ]
+  },
+  "obsidianmd/pele": {
+    "count": 1,
+    "snippets": [
+      "obsidianmd/pele/blob/main/src/svg/builder.ts"
+    ]
+  },
+  "wici-ai/inferssd": {
+    "count": 1,
+    "snippets": [
+      "wici-ai/inferssd/blob/main/engine/ggml/src/ggml-cpu/ssd/cpu-sink.cpp"
+    ]
+  },
+  "ESPARGOS/esp-sdr": {
+    "count": 1,
+    "snippets": [
+      "ESPARGOS/esp-sdr/blob/main/main/common/burst_capture.h"
+    ]
   }
 }
