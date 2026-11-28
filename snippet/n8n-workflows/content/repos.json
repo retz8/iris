@@ -1364,5 +1364,41 @@
     "snippets": [
       "ESPARGOS/esp-sdr/blob/main/main/common/burst_capture.h"
     ]
+  },
+  "jingyaogong/minimind": {
+    "count": 1,
+    "snippets": [
+      "jingyaogong/minimind/blob/master/trainer/train_dpo.py"
+    ]
+  },
+  "SWE-agent/mini-swe-agent": {
+    "count": 1,
+    "snippets": [
+      "SWE-agent/mini-swe-agent/blob/main/src/minisweagent/models/openrouter_response_model.py"
+    ]
+  },
+  "micromatch/picomatch": {
+    "count": 1,
+    "snippets": [
+      "micromatch/picomatch/blob/master/lib/parse.js"
+    ]
+  },
+  "firecrawl/firecrawl": {
+    "count": 1,
+    "snippets": [
+      "firecrawl/firecrawl/blob/main/apps/api/src/lib/concurrency-limit.ts"
+    ]
+  },
+  "nginx/nginx": {
+    "count": 1,
+    "snippets": [
+      "nginx/nginx/blob/master/src/core/ngx_palloc.c"
+    ]
+  },
+  "AFK-surf/xnulinux": {
+    "count": 1,
+    "snippets": [
+      "AFK-surf/xnulinux/blob/main/fki-ko/fki_l4h.c"
+    ]
   }
 }

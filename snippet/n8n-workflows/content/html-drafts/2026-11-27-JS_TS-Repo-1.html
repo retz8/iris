@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body style="margin:0;padding:0;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.6;color:#24292f;background:#ffffff;">
+  <div style="max-width:480px;margin:0 auto;padding:20px;">
+
+    <div style="font-family:'Consolas',Verdana;font-size:13px;line-height:1.5;color:#000000;white-space:pre;"><span style="color:#0000ff;">let</span> <span style="color:#001080;">output</span> = <span style="color:#a31515;">')'</span>;
+
+<span style="color:#af00db;">if</span> (<span style="color:#001080;">brace</span>.<span style="color:#001080;">dots</span> === <span style="color:#0000ff;">true</span>) {
+  <span style="color:#0000ff;">const</span> <span style="color:#001080;">arr</span> = <span style="color:#001080;">tokens</span>.<span style="color:#795e26;">slice</span>();
+  <span style="color:#0000ff;">const</span> <span style="color:#001080;">range</span> = [];
+
+  <span style="color:#af00db;">for</span> (<span style="color:#0000ff;">let</span> <span style="color:#001080;">i</span> = <span style="color:#001080;">arr</span>.<span style="color:#001080;">length</span> - <span style="color:#098658;">1</span>; <span style="color:#001080;">i</span> &gt;= <span style="color:#098658;">0</span>; <span style="color:#001080;">i</span>--) {
+    <span style="color:#001080;">tokens</span>.<span style="color:#795e26;">pop</span>();
+    <span style="color:#af00db;">if</span> (<span style="color:#001080;">arr</span>[<span style="color:#001080;">i</span>].<span style="color:#001080;">type</span> === <span style="color:#a31515;">'brace'</span>) {
+      <span style="color:#af00db;">break</span>;
+    }
+    <span style="color:#af00db;">if</span> (<span style="color:#001080;">arr</span>[<span style="color:#001080;">i</span>].<span style="color:#001080;">type</span> !== <span style="color:#a31515;">'dots'</span>) {
+      <span style="color:#001080;">range</span>.<span style="color:#795e26;">unshift</span>(<span style="color:#001080;">arr</span>[<span style="color:#001080;">i</span>].<span style="color:#001080;">value</span>);
+    }
+  }
+
+  <span style="color:#001080;">output</span> = <span style="color:#795e26;">expandRange</span>(<span style="color:#001080;">range</span>, <span style="color:#001080;">opts</span>);
+  <span style="color:#001080;">state</span>.<span style="color:#001080;">backtrack</span> = <span style="color:#0000ff;">true</span>;
+}</div>
+
+    <br><br><br>
+
+    <p style="font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:20px;text-align:center;margin:0 0 24px 0;">Before scrolling: what does this do?</p>
+
+    <div style="text-align:center;padding:32px 0;margin-bottom:48px;">
+      <div style="width:4px;height:4px;background-color:#6e7781;border-radius:50%;opacity:0.4;margin:0 auto 8px;"></div>
+      <div style="width:4px;height:4px;background-color:#6e7781;border-radius:50%;opacity:0.4;margin:0 auto 8px;"></div>
+      <div style="width:4px;height:4px;background-color:#6e7781;border-radius:50%;opacity:0.4;margin:0 auto;"></div>
+    </div>
+
+    <h3 style="font-family:Georgia,'Times New Roman',serif;font-size:20px;font-weight:600;color:#24292f;margin:0 0 16px 0;">The Breakdown</h3>
+    <ul style="list-style:none;padding:0;margin:0;">
+      <li style="margin-bottom:24px;line-height:1.7;font-size:16px;"><strong style="color:#24292f;font-weight:600;">What it does:</strong> Handles the closing brace of a range like {a..e}: walks the token list backward to the opening brace, removes those tokens, keeps the endpoint values, and replaces the whole group with one regex such as [a-e].</li>
+      <li style="margin-bottom:24px;line-height:1.7;font-size:16px;"><strong style="color:#24292f;font-weight:600;">Key responsibility:</strong> picomatch parses a glob in one left-to-right pass, appending tokens and regex output as it goes. A range can only be expanded when the closing brace arrives, so this block rewinds what was already emitted for it.</li>
+      <li style="line-height:1.7;font-size:16px;"><strong style="color:#24292f;font-weight:600;">The clever part:</strong> It loops over a copy of the tokens while popping the live array, so indexes stay stable. Because the earlier output string is now wrong, it sets state.backtrack, telling the parser to rebuild the final regex from tokens.</li>
+    </ul>
+
+    <div style="height:1px;background-color:#d0d7de;margin:24px 0;"></div>
+
+    <h3 style="font-family:Georgia,'Times New Roman',serif;font-size:20px;font-weight:600;color:#24292f;margin:0 0 16px 0;">Project Context</h3>
+    <p style="margin:0 0 32px 0;font-size:16px;color:#57606a;line-height:1.7;">
+      From <a href="https://github.com/micromatch/picomatch" style="color:#0969da;text-decoration:none;">micromatch/picomatch</a> — <a href="https://github.com/micromatch/picomatch/blob/master/lib/parse.js#L909-L927" style="color:#0969da;text-decoration:none;">lib/parse.js</a>. picomatch is the matching engine behind micromatch and is pulled in by a huge share of npm build tools to decide which files a glob pattern selects.
+    </p>
+
+    <div style="padding-top:20px;border-top:1px solid #d0d7de;font-size:13px;color:#57606a;">
+      LANGUAGES_LIST | <a href="https://iris-codes.com/snippet/unsubscribe?token=UNSUBSCRIBE_TOKEN" style="color:#57606a;text-decoration:none;">Unsubscribe</a>
+    </div>
+
+  </div>
+</body>
+</html>

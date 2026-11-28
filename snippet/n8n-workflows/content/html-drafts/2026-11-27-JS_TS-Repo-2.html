@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body style="margin:0;padding:0;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.6;color:#24292f;background:#ffffff;">
+  <div style="max-width:480px;margin:0 auto;padding:20px;">
+
+    <div style="font-family:'Consolas',Verdana;font-size:13px;line-height:1.5;color:#000000;white-space:pre;"><span style="color:#0000ff;">const</span> <span style="color:#001080;">queueKey</span> = <span style="color:#795e26;">constructQueueKey</span>(<span style="color:#001080;">team_id</span>);
+<span style="color:#0000ff;">const</span> <span style="color:#001080;">redis</span> = <span style="color:#795e26;">getRedisConnection</span>();
+<span style="color:#0000ff;">const</span> <span style="color:#001080;">pipeline</span> = <span style="color:#001080;">redis</span>.<span style="color:#795e26;">pipeline</span>();
+<span style="color:#0000ff;">const</span> <span style="color:#001080;">zaddArgs</span>: <span style="color:#267f99;">Array</span>&lt;<span style="color:#267f99;">string</span> | <span style="color:#267f99;">number</span>&gt; = [];
+
+<span style="color:#af00db;">for</span> (<span style="color:#0000ff;">const</span> { <span style="color:#001080;">job</span>, <span style="color:#001080;">timeout</span> } <span style="color:#0000ff;">of</span> <span style="color:#001080;">jobs</span>) {
+  <span style="color:#0000ff;">const</span> <span style="color:#001080;">cappedTimeout</span> = <span style="color:#267f99;">Number</span>.<span style="color:#795e26;">isFinite</span>(<span style="color:#001080;">timeout</span>)
+    ? <span style="color:#267f99;">Math</span>.<span style="color:#795e26;">min</span>(<span style="color:#001080;">timeout</span>, <span style="color:#001080;">MAX_BACKLOG_TIMEOUT_MS</span>)
+    : <span style="color:#001080;">MAX_BACKLOG_TIMEOUT_MS</span>;
+  <span style="color:#001080;">pipeline</span>.<span style="color:#795e26;">set</span>(
+    <span style="color:#795e26;">constructJobKey</span>(<span style="color:#001080;">job</span>.<span style="color:#001080;">id</span>),
+    <span style="color:#267f99;">JSON</span>.<span style="color:#795e26;">stringify</span>(<span style="color:#001080;">job</span>),
+    <span style="color:#a31515;">"PX"</span>,
+    <span style="color:#001080;">cappedTimeout</span>,
+  );
+  <span style="color:#001080;">zaddArgs</span>.<span style="color:#795e26;">push</span>(<span style="color:#001080;">now</span> + <span style="color:#001080;">cappedTimeout</span>, <span style="color:#001080;">job</span>.<span style="color:#001080;">id</span>);
+}
+
+<span style="color:#001080;">pipeline</span>.<span style="color:#795e26;">zadd</span>(<span style="color:#001080;">queueKey</span>, ...<span style="color:#001080;">zaddArgs</span>);
+<span style="color:#001080;">pipeline</span>.<span style="color:#795e26;">sadd</span>(<span style="color:#a31515;">"concurrency-limit-queues"</span>, <span style="color:#001080;">queueKey</span>);</div>
+
+    <br><br><br>
+
+    <p style="font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:20px;text-align:center;margin:0 0 24px 0;">Before scrolling: what does this do?</p>
+
+    <div style="text-align:center;padding:32px 0;margin-bottom:48px;">
+      <div style="width:4px;height:4px;background-color:#6e7781;border-radius:50%;opacity:0.4;margin:0 auto 8px;"></div>
+      <div style="width:4px;height:4px;background-color:#6e7781;border-radius:50%;opacity:0.4;margin:0 auto 8px;"></div>
+      <div style="width:4px;height:4px;background-color:#6e7781;border-radius:50%;opacity:0.4;margin:0 auto;"></div>
+    </div>
+
+    <h3 style="font-family:Georgia,'Times New Roman',serif;font-size:20px;font-weight:600;color:#24292f;margin:0 0 16px 0;">The Breakdown</h3>
+    <ul style="list-style:none;padding:0;margin:0;">
+      <li style="margin-bottom:24px;line-height:1.7;font-size:16px;"><strong style="color:#24292f;font-weight:600;">What it does:</strong> Parks a batch of jobs that exceed a team's concurrency limit: each job's payload goes into its own Redis key with a millisecond TTL, and its id goes into the team's sorted set, scored by the same expiry time.</li>
+      <li style="margin-bottom:24px;line-height:1.7;font-size:16px;"><strong style="color:#24292f;font-weight:600;">Key responsibility:</strong> Firecrawl caps how many scrapes each team runs at once. Overflow waits here until a slot frees up, and all writes go out in one pipeline, so queuing many jobs costs a single network round trip.</li>
+      <li style="line-height:1.7;font-size:16px;"><strong style="color:#24292f;font-weight:600;">The clever part:</strong> The score is a deadline, so the worker's ZPOPMIN takes the job closest to expiring first and discards any whose score has passed. The payload's own TTL cleans up memory even if no worker ever looks again.</li>
+    </ul>
+
+    <div style="height:1px;background-color:#d0d7de;margin:24px 0;"></div>
+
+    <h3 style="font-family:Georgia,'Times New Roman',serif;font-size:20px;font-weight:600;color:#24292f;margin:0 0 16px 0;">Project Context</h3>
+    <p style="margin:0 0 32px 0;font-size:16px;color:#57606a;line-height:1.7;">
+      From <a href="https://github.com/firecrawl/firecrawl" style="color:#0969da;text-decoration:none;">firecrawl/firecrawl</a> — <a href="https://github.com/firecrawl/firecrawl/blob/main/apps/api/src/lib/concurrency-limit.ts#L210-L229" style="color:#0969da;text-decoration:none;">apps/api/src/lib/concurrency-limit.ts</a>. Firecrawl is an open-source web data API that AI apps and agents call to search, crawl and scrape sites, returning pages as LLM-ready markdown or JSON.
+    </p>
+
+    <div style="padding-top:20px;border-top:1px solid #d0d7de;font-size:13px;color:#57606a;">
+      LANGUAGES_LIST | <a href="https://iris-codes.com/snippet/unsubscribe?token=UNSUBSCRIBE_TOKEN" style="color:#57606a;text-decoration:none;">Unsubscribe</a>
+    </div>
+
+  </div>
+</body>
+</html>

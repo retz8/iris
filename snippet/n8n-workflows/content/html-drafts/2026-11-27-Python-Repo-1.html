@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body style="margin:0;padding:0;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.6;color:#24292f;background:#ffffff;">
+  <div style="max-width:480px;margin:0 auto;padding:20px;">
+
+    <div style="font-family:'Consolas',Verdana;font-size:13px;line-height:1.5;color:#000000;white-space:pre;"><span style="color:#001080;">ref_log_probs</span> = (<span style="color:#001080;">ref_log_probs</span> * <span style="color:#001080;">mask</span>).<span style="color:#795e26;">sum</span>(<span style="color:#001080;">dim</span>=<span style="color:#098658;">1</span>)
+<span style="color:#001080;">policy_log_probs</span> = (<span style="color:#001080;">policy_log_probs</span> * <span style="color:#001080;">mask</span>).<span style="color:#795e26;">sum</span>(<span style="color:#001080;">dim</span>=<span style="color:#098658;">1</span>)
+
+<span style="color:#6a9955;"># 将 chosen 和 rejected 数据分开</span>
+<span style="color:#001080;">batch_size</span> = <span style="color:#001080;">ref_log_probs</span>.<span style="color:#001080;">shape</span>[<span style="color:#098658;">0</span>]
+<span style="color:#001080;">chosen_ref_log_probs</span> = <span style="color:#001080;">ref_log_probs</span>[:<span style="color:#001080;">batch_size</span> // <span style="color:#098658;">2</span>]
+<span style="color:#001080;">reject_ref_log_probs</span> = <span style="color:#001080;">ref_log_probs</span>[<span style="color:#001080;">batch_size</span> // <span style="color:#098658;">2</span>:]
+<span style="color:#001080;">chosen_policy_log_probs</span> = <span style="color:#001080;">policy_log_probs</span>[:<span style="color:#001080;">batch_size</span> // <span style="color:#098658;">2</span>]
+<span style="color:#001080;">reject_policy_log_probs</span> = <span style="color:#001080;">policy_log_probs</span>[<span style="color:#001080;">batch_size</span> // <span style="color:#098658;">2</span>:]
+
+<span style="color:#001080;">pi_logratios</span> = <span style="color:#001080;">chosen_policy_log_probs</span> - <span style="color:#001080;">reject_policy_log_probs</span>
+<span style="color:#001080;">ref_logratios</span> = <span style="color:#001080;">chosen_ref_log_probs</span> - <span style="color:#001080;">reject_ref_log_probs</span>
+<span style="color:#001080;">logits</span> = <span style="color:#001080;">pi_logratios</span> - <span style="color:#001080;">ref_logratios</span>
+<span style="color:#001080;">loss</span> = -<span style="color:#001080;">F</span>.<span style="color:#795e26;">logsigmoid</span>(<span style="color:#001080;">beta</span> * <span style="color:#001080;">logits</span>)
+<span style="color:#af00db;">return</span> <span style="color:#001080;">loss</span>.<span style="color:#795e26;">mean</span>()</div>
+
+    <br><br><br>
+
+    <p style="font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:20px;text-align:center;margin:0 0 24px 0;">Before scrolling: what does this do?</p>
+
+    <div style="text-align:center;padding:32px 0;margin-bottom:48px;">
+      <div style="width:4px;height:4px;background-color:#6e7781;border-radius:50%;opacity:0.4;margin:0 auto 8px;"></div>
+      <div style="width:4px;height:4px;background-color:#6e7781;border-radius:50%;opacity:0.4;margin:0 auto 8px;"></div>
+      <div style="width:4px;height:4px;background-color:#6e7781;border-radius:50%;opacity:0.4;margin:0 auto;"></div>
+    </div>
+
+    <h3 style="font-family:Georgia,'Times New Roman',serif;font-size:20px;font-weight:600;color:#24292f;margin:0 0 16px 0;">The Breakdown</h3>
+    <ul style="list-style:none;padding:0;margin:0;">
+      <li style="margin-bottom:24px;line-height:1.7;font-size:16px;"><strong style="color:#24292f;font-weight:600;">What it does:</strong> Sums each answer's token log-probabilities under the trained model and a frozen reference, splits the batch into preferred and rejected halves, and turns how much more the model now prefers the good answer into a logistic loss.</li>
+      <li style="margin-bottom:24px;line-height:1.7;font-size:16px;"><strong style="color:#24292f;font-weight:600;">Key responsibility:</strong> It is the whole learning signal of MiniMind's DPO stage, which follows supervised fine-tuning. The training loop concatenates chosen and rejected examples into one batch, runs both models once, and passes the masked log-probabilities here.</li>
+      <li style="line-height:1.7;font-size:16px;"><strong style="color:#24292f;font-weight:600;">The clever part:</strong> DPO needs no separate reward model. The reward is implicit: the policy's log-ratio against the reference. Subtracting the reference's own chosen-minus-rejected gap means the model only gets credit for preferences it learned, not ones it already had.</li>
+    </ul>
+
+    <div style="height:1px;background-color:#d0d7de;margin:24px 0;"></div>
+
+    <h3 style="font-family:Georgia,'Times New Roman',serif;font-size:20px;font-weight:600;color:#24292f;margin:0 0 16px 0;">Project Context</h3>
+    <p style="margin:0 0 32px 0;font-size:16px;color:#57606a;line-height:1.7;">
+      From <a href="https://github.com/jingyaogong/minimind" style="color:#0969da;text-decoration:none;">jingyaogong/minimind</a> — <a href="https://github.com/jingyaogong/minimind/blob/master/trainer/train_dpo.py#L36-L50" style="color:#0969da;text-decoration:none;">trainer/train_dpo.py</a>. MiniMind is a teaching-oriented project that reproduces the full LLM training pipeline, from pretraining and fine-tuning to DPO and RL, in plain PyTorch, small enough to train on a personal GPU.
+    </p>
+
+    <div style="padding-top:20px;border-top:1px solid #d0d7de;font-size:13px;color:#57606a;">
+      LANGUAGES_LIST | <a href="https://iris-codes.com/snippet/unsubscribe?token=UNSUBSCRIBE_TOKEN" style="color:#57606a;text-decoration:none;">Unsubscribe</a>
+    </div>
+
+  </div>
+</body>
+</html>
