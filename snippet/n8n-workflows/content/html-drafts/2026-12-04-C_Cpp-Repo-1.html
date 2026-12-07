@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body style="margin:0;padding:0;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.6;color:#24292f;background:#ffffff;">
+  <div style="max-width:480px;margin:0 auto;padding:20px;">
+
+    <div style="font-family:'Consolas',Verdana;font-size:13px;line-height:1.5;color:#000000;white-space:pre;"><span style="color:#0000ff;">const</span> <span style="color:#001080;">BTOAffineSpan</span>* <span style="color:#001080;">other</span> = <span style="color:#795e26;">skd_array_begin</span>(<span style="color:#001080;">want</span>-&gt;<span style="color:#001080;">spans</span>);
+<span style="color:#0000ff;">const</span> <span style="color:#001080;">BTOAffineSpan</span>* <span style="color:#0000ff;">const</span> <span style="color:#001080;">end</span> = <span style="color:#795e26;">skd_array_end</span>(<span style="color:#001080;">want</span>-&gt;<span style="color:#001080;">spans</span>);
+<span style="color:#af00db;">for</span> <span style="color:#795e26;">skd_array_each</span>(<span style="color:#0000ff;">const</span> <span style="color:#001080;">BTOAffineSpan</span>, <span style="color:#001080;">span</span>, <span style="color:#001080;">have</span>-&gt;<span style="color:#001080;">spans</span>) {
+    <span style="color:#001080;">SKDSint64</span> <span style="color:#001080;">at</span> = <span style="color:#001080;">span</span>-&gt;<span style="color:#001080;">low</span>;
+    <span style="color:#af00db;">while</span> (<span style="color:#001080;">at</span> &lt;= <span style="color:#001080;">span</span>-&gt;<span style="color:#001080;">high</span>) {
+        <span style="color:#af00db;">while</span> (<span style="color:#001080;">other</span> != <span style="color:#001080;">end</span> &amp;&amp; <span style="color:#001080;">other</span>-&gt;<span style="color:#001080;">high</span> &lt; <span style="color:#001080;">at</span>) {
+            <span style="color:#001080;">other</span>++;
+        }
+        <span style="color:#af00db;">if</span> (<span style="color:#001080;">other</span> == <span style="color:#001080;">end</span> || <span style="color:#001080;">other</span>-&gt;<span style="color:#001080;">low</span> &gt; <span style="color:#001080;">at</span>) {
+            *<span style="color:#001080;">value</span> = <span style="color:#001080;">at</span>;
+            <span style="color:#af00db;">return</span> <span style="color:#001080;">true</span>;
+        }
+        <span style="color:#001080;">at</span> = <span style="color:#795e26;">bto_affine_add_sat</span>(<span style="color:#001080;">other</span>-&gt;<span style="color:#001080;">high</span>, <span style="color:#098658;">1</span>);
+        <span style="color:#af00db;">if</span> (<span style="color:#001080;">other</span>-&gt;<span style="color:#001080;">high</span> &gt;= <span style="color:#001080;">BTO_AFFINE_HUGE</span>) {
+            <span style="color:#af00db;">break</span>;
+        }
+    }
+}
+<span style="color:#af00db;">return</span> <span style="color:#001080;">false</span>;</div>
+
+    <br><br><br>
+
+    <p style="font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:20px;text-align:center;margin:0 0 24px 0;">Before scrolling: what does this do?</p>
+
+    <div style="text-align:center;padding:32px 0;margin-bottom:48px;">
+      <div style="width:4px;height:4px;background-color:#6e7781;border-radius:50%;opacity:0.4;margin:0 auto 8px;"></div>
+      <div style="width:4px;height:4px;background-color:#6e7781;border-radius:50%;opacity:0.4;margin:0 auto 8px;"></div>
+      <div style="width:4px;height:4px;background-color:#6e7781;border-radius:50%;opacity:0.4;margin:0 auto;"></div>
+    </div>
+
+    <h3 style="font-family:Georgia,'Times New Roman',serif;font-size:20px;font-weight:600;color:#24292f;margin:0 0 16px 0;">The Breakdown</h3>
+    <ul style="list-style:none;padding:0;margin:0;">
+      <li style="margin-bottom:24px;line-height:1.7;font-size:16px;"><strong style="color:#24292f;font-weight:600;">What it does:</strong> Walks two sorted lists of integer spans together, the values an index might take and the values allowed, and returns the first possible value that no allowed span covers, jumping past each allowed span it lands in.</li>
+      <li style="margin-bottom:24px;line-height:1.7;font-size:16px;"><strong style="color:#24292f;font-weight:600;">Key responsibility:</strong> Bento, the GPU language built on Shokado, checks array accesses at compile time. When it cannot prove an index stays in bounds, this finds a concrete value that breaks the rule, which the compiler then prints in its error message.</li>
+      <li style="line-height:1.7;font-size:16px;"><strong style="color:#24292f;font-weight:600;">The clever part:</strong> Both lists are sorted, so one forward pointer into the allowed spans serves the whole walk and keeps it linear. Jumping with a saturating add, and stopping at the huge sentinel, keeps unbounded ranges from overflowing a 64-bit integer.</li>
+    </ul>
+
+    <div style="height:1px;background-color:#d0d7de;margin:24px 0;"></div>
+
+    <h3 style="font-family:Georgia,'Times New Roman',serif;font-size:20px;font-weight:600;color:#24292f;margin:0 0 16px 0;">Project Context</h3>
+    <p style="margin:0 0 32px 0;font-size:16px;color:#57606a;line-height:1.7;">
+      From <a href="https://github.com/shokado/shokado" style="color:#0969da;text-decoration:none;">shokado/shokado</a> — <a href="https://github.com/shokado/shokado/blob/main/src/lib/bento/bto_affine.c#L182-L200" style="color:#0969da;text-decoration:none;">src/lib/bento/bto_affine.c</a>. Shokado aims to do for GPU languages what LLVM does for CPU ones, shipping an IR, verifier, optimizer, several GPU code generators and a VM as one C library that is small enough to vendor and meant to be safe on untrusted input.
+    </p>
+
+    <div style="padding-top:20px;border-top:1px solid #d0d7de;font-size:13px;color:#57606a;">
+      LANGUAGES_LIST | <a href="https://iris-codes.com/snippet/unsubscribe?token=UNSUBSCRIBE_TOKEN" style="color:#57606a;text-decoration:none;">Unsubscribe</a>
+    </div>
+
+  </div>
+</body>
+</html>

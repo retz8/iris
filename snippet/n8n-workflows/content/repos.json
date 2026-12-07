@@ -1400,5 +1400,41 @@
     "snippets": [
       "AFK-surf/xnulinux/blob/main/fki-ko/fki_l4h.c"
     ]
+  },
+  "microsoft/FreeHand": {
+    "count": 1,
+    "snippets": [
+      "microsoft/FreeHand/blob/main/src/freehand/runtime/providers.py"
+    ]
+  },
+  "luka0x12/Lyra": {
+    "count": 1,
+    "snippets": [
+      "luka0x12/Lyra/blob/main/chat.py"
+    ]
+  },
+  "antfu/img-auto-parallax": {
+    "count": 1,
+    "snippets": [
+      "antfu/img-auto-parallax/blob/main/packages/img-auto-parallax/src/depth-cache.ts"
+    ]
+  },
+  "firecrawl/yoji": {
+    "count": 1,
+    "snippets": [
+      "firecrawl/yoji/blob/main/src/shared/sync.ts"
+    ]
+  },
+  "shokado/shokado": {
+    "count": 1,
+    "snippets": [
+      "shokado/shokado/blob/main/src/lib/bento/bto_affine.c"
+    ]
+  },
+  "nihui/h3-ncnn-vulkan": {
+    "count": 1,
+    "snippets": [
+      "nihui/h3-ncnn-vulkan/blob/master/src/shape_memory.cpp"
+    ]
   }
 }

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body style="margin:0;padding:0;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.6;color:#24292f;background:#ffffff;">
+  <div style="max-width:480px;margin:0 auto;padding:20px;">
+
+    <div style="font-family:'Consolas',Verdana;font-size:13px;line-height:1.5;color:#000000;white-space:pre;"><span style="color:#0000ff;">auto</span> <span style="color:#001080;">left</span> = <span style="color:#001080;">ranges</span>.<span style="color:#795e26;">end</span>(), <span style="color:#001080;">right</span> = <span style="color:#001080;">ranges</span>.<span style="color:#795e26;">end</span>();
+<span style="color:#af00db;">for</span> (<span style="color:#0000ff;">auto</span> <span style="color:#001080;">it</span> = <span style="color:#001080;">ranges</span>.<span style="color:#795e26;">begin</span>(); <span style="color:#001080;">it</span> != <span style="color:#001080;">ranges</span>.<span style="color:#795e26;">end</span>(); ++<span style="color:#001080;">it</span>)
+{
+    <span style="color:#af00db;">if</span> (<span style="color:#001080;">it</span>-&gt;<span style="color:#001080;">offset</span> + <span style="color:#001080;">it</span>-&gt;<span style="color:#001080;">bytes</span> == <span style="color:#001080;">value</span>.<span style="color:#001080;">offset</span>)
+        <span style="color:#001080;">left</span> = <span style="color:#001080;">it</span>;
+    <span style="color:#af00db;">else</span> <span style="color:#af00db;">if</span> (<span style="color:#001080;">value</span>.<span style="color:#001080;">offset</span> + <span style="color:#001080;">value</span>.<span style="color:#001080;">bytes</span> == <span style="color:#001080;">it</span>-&gt;<span style="color:#001080;">offset</span>)
+        <span style="color:#001080;">right</span> = <span style="color:#001080;">it</span>;
+}
+<span style="color:#af00db;">if</span> (<span style="color:#001080;">left</span> != <span style="color:#001080;">ranges</span>.<span style="color:#795e26;">end</span>())
+{
+    <span style="color:#001080;">left</span>-&gt;<span style="color:#001080;">bytes</span> += <span style="color:#001080;">value</span>.<span style="color:#001080;">bytes</span>;
+    <span style="color:#af00db;">if</span> (<span style="color:#001080;">right</span> != <span style="color:#001080;">ranges</span>.<span style="color:#795e26;">end</span>())
+    {
+        <span style="color:#001080;">left</span>-&gt;<span style="color:#001080;">bytes</span> += <span style="color:#001080;">right</span>-&gt;<span style="color:#001080;">bytes</span>;
+        <span style="color:#001080;">ranges</span>.<span style="color:#795e26;">erase</span>(<span style="color:#001080;">right</span>);
+    }
+}
+<span style="color:#af00db;">else</span> <span style="color:#af00db;">if</span> (<span style="color:#001080;">right</span> != <span style="color:#001080;">ranges</span>.<span style="color:#795e26;">end</span>())
+{
+    <span style="color:#001080;">right</span>-&gt;<span style="color:#001080;">offset</span> = <span style="color:#001080;">value</span>.<span style="color:#001080;">offset</span>;
+    <span style="color:#001080;">right</span>-&gt;<span style="color:#001080;">bytes</span> += <span style="color:#001080;">value</span>.<span style="color:#001080;">bytes</span>;
+}
+<span style="color:#af00db;">else</span> <span style="color:#af00db;">if</span> (<span style="color:#001080;">value</span>.<span style="color:#001080;">offset</span> == <span style="color:#098658;">0</span>)
+    <span style="color:#001080;">ranges</span>.<span style="color:#795e26;">insert</span>(<span style="color:#001080;">ranges</span>.<span style="color:#795e26;">begin</span>(), <span style="color:#001080;">value</span>);
+<span style="color:#af00db;">else</span>
+    <span style="color:#001080;">ranges</span>.<span style="color:#795e26;">push_back</span>(<span style="color:#001080;">value</span>);</div>
+
+    <br><br><br>
+
+    <p style="font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:20px;text-align:center;margin:0 0 24px 0;">Before scrolling: what does this do?</p>
+
+    <div style="text-align:center;padding:32px 0;margin-bottom:48px;">
+      <div style="width:4px;height:4px;background-color:#6e7781;border-radius:50%;opacity:0.4;margin:0 auto 8px;"></div>
+      <div style="width:4px;height:4px;background-color:#6e7781;border-radius:50%;opacity:0.4;margin:0 auto 8px;"></div>
+      <div style="width:4px;height:4px;background-color:#6e7781;border-radius:50%;opacity:0.4;margin:0 auto;"></div>
+    </div>
+
+    <h3 style="font-family:Georgia,'Times New Roman',serif;font-size:20px;font-weight:600;color:#24292f;margin:0 0 16px 0;">The Breakdown</h3>
+    <ul style="list-style:none;padding:0;margin:0;">
+      <li style="margin-bottom:24px;line-height:1.7;font-size:16px;"><strong style="color:#24292f;font-weight:600;">What it does:</strong> Returns a freed buffer range to the free list: if it touches free ranges on its left, right or both, they merge into one; otherwise it goes first when it starts at offset zero, else last.</li>
+      <li style="margin-bottom:24px;line-height:1.7;font-size:16px;"><strong style="color:#24292f;font-weight:600;">Key responsibility:</strong> Before loading any weights, h3-ncnn-vulkan replays ncnn's Vulkan memory allocator on paper to predict peak VRAM for a resolution and frame count. This is the release half of that simulation, behind the --estimate-memory planner.</li>
+      <li style="line-height:1.7;font-size:16px;"><strong style="color:#24292f;font-weight:600;">The clever part:</strong> Merging is not enough, the order matters too. The real allocator searches free ranges first-fit in insertion order, so the simulation copies even where a new range goes, or its predicted peak would drift from what the GPU actually uses.</li>
+    </ul>
+
+    <div style="height:1px;background-color:#d0d7de;margin:24px 0;"></div>
+
+    <h3 style="font-family:Georgia,'Times New Roman',serif;font-size:20px;font-weight:600;color:#24292f;margin:0 0 16px 0;">Project Context</h3>
+    <p style="margin:0 0 32px 0;font-size:16px;color:#57606a;line-height:1.7;">
+      From <a href="https://github.com/nihui/h3-ncnn-vulkan" style="color:#0969da;text-decoration:none;">nihui/h3-ncnn-vulkan</a> — <a href="https://github.com/nihui/h3-ncnn-vulkan/blob/master/src/shape_memory.cpp#L23-L48" style="color:#0969da;text-decoration:none;">src/shape_memory.cpp</a>. h3-ncnn-vulkan, by ncnn's lead developer nihui, runs the MiniMax-H3 text-to-video and stereo audio model on ordinary Vulkan GPUs, with no CUDA, PyTorch or Python needed for inference.
+    </p>
+
+    <div style="padding-top:20px;border-top:1px solid #d0d7de;font-size:13px;color:#57606a;">
+      LANGUAGES_LIST | <a href="https://iris-codes.com/snippet/unsubscribe?token=UNSUBSCRIBE_TOKEN" style="color:#57606a;text-decoration:none;">Unsubscribe</a>
+    </div>
+
+  </div>
+</body>
+</html>
