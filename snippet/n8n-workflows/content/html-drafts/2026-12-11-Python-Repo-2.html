@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body style="margin:0;padding:0;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.6;color:#24292f;background:#ffffff;">
+  <div style="max-width:480px;margin:0 auto;padding:20px;">
+
+    <div style="font-family:'Consolas',Verdana;font-size:13px;line-height:1.5;color:#000000;white-space:pre;"><span style="color:#001080;">num_draft</span> = <span style="color:#795e26;">min</span>(<span style="color:#001080;">max_tokens</span> - <span style="color:#001080;">ntoks</span>, <span style="color:#001080;">num_draft_tokens</span>)
+<span style="color:#001080;">draft_tokens</span> = <span style="color:#795e26;">_draft_generate</span>(<span style="color:#001080;">draft_y</span>, <span style="color:#001080;">num_draft</span>)
+<span style="color:#af00db;">if</span> <span style="color:#001080;">prev_tokens</span> <span style="color:#0000ff;">is</span> <span style="color:#0000ff;">not</span> <span style="color:#0000ff;">None</span>:
+    <span style="color:#001080;">prev_tokens</span> = <span style="color:#001080;">prev_tokens</span>[
+        : <span style="color:#001080;">prev_tokens</span>.<span style="color:#001080;">size</span> - <span style="color:#001080;">y</span>.<span style="color:#001080;">size</span> - <span style="color:#001080;">num_draft</span> + <span style="color:#098658;">1</span>
+    ]
+<span style="color:#001080;">y</span> = <span style="color:#001080;">mx</span>.<span style="color:#795e26;">concatenate</span>([<span style="color:#001080;">y</span>, <span style="color:#001080;">draft_tokens</span>])
+<span style="color:#001080;">tokens</span>, <span style="color:#001080;">logprobs</span> = <span style="color:#795e26;">_step</span>(<span style="color:#001080;">model</span>, <span style="color:#001080;">model_cache</span>, <span style="color:#001080;">y</span>, <span style="color:#001080;">num_draft</span> + <span style="color:#098658;">1</span>)
+<span style="color:#001080;">mx</span>.<span style="color:#795e26;">eval</span>(<span style="color:#001080;">tokens</span>, <span style="color:#001080;">draft_tokens</span>)
+<span style="color:#001080;">draft_tokens</span> = <span style="color:#001080;">draft_tokens</span>.<span style="color:#795e26;">tolist</span>()
+<span style="color:#001080;">tokens</span> = <span style="color:#001080;">tokens</span>.<span style="color:#795e26;">tolist</span>()
+<span style="color:#001080;">n</span> = <span style="color:#098658;">0</span>
+<span style="color:#af00db;">while</span> <span style="color:#001080;">n</span> &lt; <span style="color:#001080;">num_draft</span>:
+    <span style="color:#001080;">tn</span>, <span style="color:#001080;">dtn</span>, <span style="color:#001080;">lpn</span> = <span style="color:#001080;">tokens</span>[<span style="color:#001080;">n</span>], <span style="color:#001080;">draft_tokens</span>[<span style="color:#001080;">n</span>], <span style="color:#001080;">logprobs</span>[<span style="color:#001080;">n</span>]
+    <span style="color:#af00db;">if</span> <span style="color:#001080;">tn</span> != <span style="color:#001080;">dtn</span>:
+        <span style="color:#af00db;">break</span>
+    <span style="color:#001080;">n</span> += <span style="color:#098658;">1</span>
+    <span style="color:#001080;">ntoks</span> += <span style="color:#098658;">1</span>
+    <span style="color:#af00db;">yield</span> <span style="color:#001080;">tn</span>, <span style="color:#001080;">lpn</span>, <span style="color:#0000ff;">True</span>
+    <span style="color:#af00db;">if</span> <span style="color:#001080;">ntoks</span> == <span style="color:#001080;">max_tokens</span>:
+        <span style="color:#af00db;">break</span>
+<span style="color:#af00db;">if</span> <span style="color:#001080;">ntoks</span> &lt; <span style="color:#001080;">max_tokens</span>:
+    <span style="color:#001080;">ntoks</span> += <span style="color:#098658;">1</span>
+    <span style="color:#af00db;">yield</span> <span style="color:#001080;">tokens</span>[<span style="color:#001080;">n</span>], <span style="color:#001080;">logprobs</span>[<span style="color:#001080;">n</span>], <span style="color:#0000ff;">False</span></div>
+
+    <br><br><br>
+
+    <p style="font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:20px;text-align:center;margin:0 0 24px 0;">Before scrolling: what does this do?</p>
+
+    <div style="text-align:center;padding:32px 0;margin-bottom:48px;">
+      <div style="width:4px;height:4px;background-color:#6e7781;border-radius:50%;opacity:0.4;margin:0 auto 8px;"></div>
+      <div style="width:4px;height:4px;background-color:#6e7781;border-radius:50%;opacity:0.4;margin:0 auto 8px;"></div>
+      <div style="width:4px;height:4px;background-color:#6e7781;border-radius:50%;opacity:0.4;margin:0 auto;"></div>
+    </div>
+
+    <h3 style="font-family:Georgia,'Times New Roman',serif;font-size:20px;font-weight:600;color:#24292f;margin:0 0 16px 0;">The Breakdown</h3>
+    <ul style="list-style:none;padding:0;margin:0;">
+      <li style="margin-bottom:24px;line-height:1.7;font-size:16px;"><strong style="color:#24292f;font-weight:600;">What it does:</strong> Runs one round of speculative decoding: a small draft model proposes a few tokens, the main model scores all of them in one forward pass, and drafted tokens are yielded until the first one the main model disagrees with.</li>
+      <li style="margin-bottom:24px;line-height:1.7;font-size:16px;"><strong style="color:#24292f;font-weight:600;">Key responsibility:</strong> It is the loop body of speculative_generate_step, which mlx-lm uses when you pass a draft model. It speeds up text generation on Apple silicon without changing the text the main model would produce on its own.</li>
+      <li style="line-height:1.7;font-size:16px;"><strong style="color:#24292f;font-weight:600;">The clever part:</strong> Verifying k guesses costs about one main-model step, because the GPU scores them in parallel. And every round ends by yielding one token from the main model itself, either the correction or a free extra one.</li>
+    </ul>
+
+    <div style="height:1px;background-color:#d0d7de;margin:24px 0;"></div>
+
+    <h3 style="font-family:Georgia,'Times New Roman',serif;font-size:20px;font-weight:600;color:#24292f;margin:0 0 16px 0;">Project Context</h3>
+    <p style="margin:0 0 32px 0;font-size:16px;color:#57606a;line-height:1.7;">
+      From <a href="https://github.com/ml-explore/mlx-lm" style="color:#0969da;text-decoration:none;">ml-explore/mlx-lm</a> — <a href="https://github.com/ml-explore/mlx-lm/blob/main/mlx_lm/generate.py#L632-L655" style="color:#0969da;text-decoration:none;">mlx_lm/generate.py</a>. mlx-lm is Apple's Python package for running, quantizing and fine-tuning large language models on Macs with the MLX array framework, and it is a common way to run Hugging Face models locally on Apple silicon.
+    </p>
+
+    <div style="padding-top:20px;border-top:1px solid #d0d7de;font-size:13px;color:#57606a;">
+      LANGUAGES_LIST | <a href="https://iris-codes.com/snippet/unsubscribe?token=UNSUBSCRIBE_TOKEN" style="color:#57606a;text-decoration:none;">Unsubscribe</a>
+    </div>
+
+  </div>
+</body>
+</html>

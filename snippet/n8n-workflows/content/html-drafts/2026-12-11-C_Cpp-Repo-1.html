@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body style="margin:0;padding:0;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.6;color:#24292f;background:#ffffff;">
+  <div style="max-width:480px;margin:0 auto;padding:20px;">
+
+    <div style="font-family:'Consolas',Verdana;font-size:13px;line-height:1.5;color:#000000;white-space:pre;"><span style="color:#0000ff;">static</span> <span style="color:#001080;">Slot</span> *<span style="color:#795e26;">expert_slot</span>(<span style="color:#001080;">GModel</span> *<span style="color:#001080;">m</span>, <span style="color:#267f99;">int</span> <span style="color:#001080;">layer</span>, <span style="color:#267f99;">int</span> <span style="color:#001080;">eid</span>) {
+    <span style="color:#795e26;">ehit_mark</span>(<span style="color:#001080;">m</span>, <span style="color:#001080;">layer</span>, <span style="color:#001080;">eid</span>);
+    <span style="color:#001080;">Slot</span> *<span style="color:#001080;">slot</span> = <span style="color:#795e26;">slot_find</span>(<span style="color:#001080;">m</span>, <span style="color:#001080;">layer</span>, <span style="color:#001080;">eid</span>);
+    <span style="color:#af00db;">if</span> (<span style="color:#001080;">slot</span>) <span style="color:#af00db;">return</span> <span style="color:#001080;">slot</span>;
+    <span style="color:#001080;">LCache</span> *<span style="color:#001080;">cache</span> = &amp;<span style="color:#001080;">m</span>-&gt;<span style="color:#001080;">ecache</span>[<span style="color:#001080;">layer</span>];
+    <span style="color:#af00db;">if</span> (<span style="color:#001080;">cache</span>-&gt;<span style="color:#001080;">n</span> &lt; <span style="color:#001080;">cache</span>-&gt;<span style="color:#001080;">cap</span>) <span style="color:#001080;">slot</span> = &amp;<span style="color:#001080;">cache</span>-&gt;<span style="color:#001080;">s</span>[<span style="color:#001080;">cache</span>-&gt;<span style="color:#001080;">n</span>++];
+    <span style="color:#af00db;">else</span> {
+        <span style="color:#267f99;">int</span> <span style="color:#001080;">lru</span> = <span style="color:#098658;">0</span>;
+        <span style="color:#af00db;">for</span> (<span style="color:#267f99;">int</span> <span style="color:#001080;">j</span> = <span style="color:#098658;">1</span>; <span style="color:#001080;">j</span> &lt; <span style="color:#001080;">cache</span>-&gt;<span style="color:#001080;">n</span>; <span style="color:#001080;">j</span>++)
+            <span style="color:#af00db;">if</span> (<span style="color:#001080;">cache</span>-&gt;<span style="color:#001080;">s</span>[<span style="color:#001080;">j</span>].<span style="color:#001080;">used</span> &lt; <span style="color:#001080;">cache</span>-&gt;<span style="color:#001080;">s</span>[<span style="color:#001080;">lru</span>].<span style="color:#001080;">used</span>) <span style="color:#001080;">lru</span> = <span style="color:#001080;">j</span>;
+        <span style="color:#001080;">slot</span> = &amp;<span style="color:#001080;">cache</span>-&gt;<span style="color:#001080;">s</span>[<span style="color:#001080;">lru</span>];
+    }
+    <span style="color:#267f99;">double</span> <span style="color:#001080;">t_read0</span> = <span style="color:#795e26;">now_s</span>();
+    <span style="color:#795e26;">expert_read</span>(<span style="color:#001080;">m</span>, <span style="color:#001080;">layer</span>, <span style="color:#001080;">eid</span>, <span style="color:#001080;">slot</span>);
+    <span style="color:#001080;">m</span>-&gt;<span style="color:#001080;">t_disk</span> += <span style="color:#795e26;">now_s</span>() - <span style="color:#001080;">t_read0</span>;
+    <span style="color:#001080;">slot</span>-&gt;<span style="color:#001080;">used</span> = ++<span style="color:#001080;">m</span>-&gt;<span style="color:#001080;">clock</span>;
+    <span style="color:#af00db;">return</span> <span style="color:#001080;">slot</span>;
+}</div>
+
+    <br><br><br>
+
+    <p style="font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:20px;text-align:center;margin:0 0 24px 0;">Before scrolling: what does this do?</p>
+
+    <div style="text-align:center;padding:32px 0;margin-bottom:48px;">
+      <div style="width:4px;height:4px;background-color:#6e7781;border-radius:50%;opacity:0.4;margin:0 auto 8px;"></div>
+      <div style="width:4px;height:4px;background-color:#6e7781;border-radius:50%;opacity:0.4;margin:0 auto 8px;"></div>
+      <div style="width:4px;height:4px;background-color:#6e7781;border-radius:50%;opacity:0.4;margin:0 auto;"></div>
+    </div>
+
+    <h3 style="font-family:Georgia,'Times New Roman',serif;font-size:20px;font-weight:600;color:#24292f;margin:0 0 16px 0;">The Breakdown</h3>
+    <ul style="list-style:none;padding:0;margin:0;">
+      <li style="margin-bottom:24px;line-height:1.7;font-size:16px;"><strong style="color:#24292f;font-weight:600;">What it does:</strong> Returns the RAM slot holding one expert of one layer: a hit returns at once, otherwise it takes a free slot or evicts the least recently used one, reads the expert's weights from disk and times the read.</li>
+      <li style="margin-bottom:24px;line-height:1.7;font-size:16px;"><strong style="color:#24292f;font-weight:600;">Key responsibility:</strong> A mixture-of-experts model uses only a few experts per token, so colibri keeps the rest of the model resident and fetches experts on demand. Every expert the router picks goes through this function before its matrix multiply.</li>
+      <li style="line-height:1.7;font-size:16px;"><strong style="color:#24292f;font-weight:600;">The clever part:</strong> Recency is one counter bumped on every hit and load, not a clock time or a linked list. Scanning the slots for the smallest stamp is trivial next to the disk read that follows, so no fancier LRU is needed.</li>
+    </ul>
+
+    <div style="height:1px;background-color:#d0d7de;margin:24px 0;"></div>
+
+    <h3 style="font-family:Georgia,'Times New Roman',serif;font-size:20px;font-weight:600;color:#24292f;margin:0 0 16px 0;">Project Context</h3>
+    <p style="margin:0 0 32px 0;font-size:16px;color:#57606a;line-height:1.7;">
+      From <a href="https://github.com/JustVugg/colibri" style="color:#0969da;text-decoration:none;">JustVugg/colibri</a> — <a href="https://github.com/JustVugg/colibri/blob/main/c/glm53.c#L2405-L2422" style="color:#0969da;text-decoration:none;">c/glm53.c</a>. colibri is an open-source C engine that runs mixture-of-experts models with hundreds of billions of parameters, such as GLM-5.2, on an ordinary computer with no GPU by reading the experts from disk only when the model needs them.
+    </p>
+
+    <div style="padding-top:20px;border-top:1px solid #d0d7de;font-size:13px;color:#57606a;">
+      LANGUAGES_LIST | <a href="https://iris-codes.com/snippet/unsubscribe?token=UNSUBSCRIBE_TOKEN" style="color:#57606a;text-decoration:none;">Unsubscribe</a>
+    </div>
+
+  </div>
+</body>
+</html>

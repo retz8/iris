@@ -1436,5 +1436,41 @@
     "snippets": [
       "nihui/h3-ncnn-vulkan/blob/master/src/shape_memory.cpp"
     ]
+  },
+  "andrewyng/openworker": {
+    "count": 1,
+    "snippets": [
+      "andrewyng/openworker/blob/main/coworker/permissions.py"
+    ]
+  },
+  "ml-explore/mlx-lm": {
+    "count": 1,
+    "snippets": [
+      "ml-explore/mlx-lm/blob/main/mlx_lm/generate.py"
+    ]
+  },
+  "mksglu/context-mode": {
+    "count": 1,
+    "snippets": [
+      "mksglu/context-mode/blob/main/src/core/store/snippet.ts"
+    ]
+  },
+  "yamadashy/repomix": {
+    "count": 1,
+    "snippets": [
+      "yamadashy/repomix/blob/main/src/core/file/fileProcessorRun.ts"
+    ]
+  },
+  "JustVugg/colibri": {
+    "count": 1,
+    "snippets": [
+      "JustVugg/colibri/blob/main/c/glm53.c"
+    ]
+  },
+  "Genymobile/scrcpy": {
+    "count": 1,
+    "snippets": [
+      "Genymobile/scrcpy/blob/master/app/src/controller.c"
+    ]
   }
 }
