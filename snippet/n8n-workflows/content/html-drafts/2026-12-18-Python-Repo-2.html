@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body style="margin:0;padding:0;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.6;color:#24292f;background:#ffffff;">
+  <div style="max-width:480px;margin:0 auto;padding:20px;">
+
+    <div style="font-family:'Consolas',Verdana;font-size:13px;line-height:1.5;color:#000000;white-space:pre;"><span style="color:#001080;">xs</span> = <span style="color:#795e26;">sorted</span>(<span style="color:#001080;">values</span>)
+<span style="color:#001080;">n</span> = <span style="color:#795e26;">len</span>(<span style="color:#001080;">xs</span>)
+<span style="color:#001080;">total</span> = <span style="color:#795e26;">sum</span>(<span style="color:#001080;">xs</span>)
+<span style="color:#001080;">w0</span> = <span style="color:#098658;">0.0</span>
+<span style="color:#001080;">sum0</span> = <span style="color:#098658;">0.0</span>
+<span style="color:#001080;">best_t</span> = <span style="color:#001080;">xs</span>[<span style="color:#098658;">0</span>]
+<span style="color:#001080;">best_var</span> = -<span style="color:#098658;">1.0</span>
+<span style="color:#af00db;">for</span> <span style="color:#001080;">i</span> <span style="color:#0000ff;">in</span> <span style="color:#795e26;">range</span>(<span style="color:#001080;">n</span> - <span style="color:#098658;">1</span>):
+    <span style="color:#001080;">w0</span> += <span style="color:#098658;">1</span>
+    <span style="color:#001080;">sum0</span> += <span style="color:#001080;">xs</span>[<span style="color:#001080;">i</span>]
+    <span style="color:#001080;">w1</span> = <span style="color:#001080;">n</span> - <span style="color:#001080;">w0</span>
+    <span style="color:#001080;">m0</span> = <span style="color:#001080;">sum0</span> / <span style="color:#001080;">w0</span>
+    <span style="color:#001080;">m1</span> = (<span style="color:#001080;">total</span> - <span style="color:#001080;">sum0</span>) / <span style="color:#001080;">w1</span>
+    <span style="color:#001080;">between</span> = <span style="color:#001080;">w0</span> * <span style="color:#001080;">w1</span> * (<span style="color:#001080;">m0</span> - <span style="color:#001080;">m1</span>) ** <span style="color:#098658;">2</span>
+    <span style="color:#af00db;">if</span> <span style="color:#001080;">between</span> &gt; <span style="color:#001080;">best_var</span>:
+        <span style="color:#001080;">best_var</span> = <span style="color:#001080;">between</span>
+        <span style="color:#001080;">best_t</span> = (<span style="color:#001080;">xs</span>[<span style="color:#001080;">i</span>] + <span style="color:#001080;">xs</span>[<span style="color:#001080;">i</span> + <span style="color:#098658;">1</span>]) / <span style="color:#098658;">2.0</span>
+<span style="color:#af00db;">return</span> <span style="color:#001080;">best_t</span></div>
+
+    <br><br><br>
+
+    <p style="font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:20px;text-align:center;margin:0 0 24px 0;">Before scrolling: what does this do?</p>
+
+    <div style="text-align:center;padding:32px 0;margin-bottom:48px;">
+      <div style="width:4px;height:4px;background-color:#6e7781;border-radius:50%;opacity:0.4;margin:0 auto 8px;"></div>
+      <div style="width:4px;height:4px;background-color:#6e7781;border-radius:50%;opacity:0.4;margin:0 auto 8px;"></div>
+      <div style="width:4px;height:4px;background-color:#6e7781;border-radius:50%;opacity:0.4;margin:0 auto;"></div>
+    </div>
+
+    <h3 style="font-family:Georgia,'Times New Roman',serif;font-size:20px;font-weight:600;color:#24292f;margin:0 0 16px 0;">The Breakdown</h3>
+    <ul style="list-style:none;padding:0;margin:0;">
+      <li style="margin-bottom:24px;line-height:1.7;font-size:16px;"><strong style="color:#24292f;font-weight:600;">What it does:</strong> Finds the cut that best splits a list of relevance scores in two: sorts them, tries every gap between neighbors using running sums, and keeps the midpoint where the between-group variance w0*w1*(m0-m1)^2 peaks.</li>
+      <li style="margin-bottom:24px;line-height:1.7;font-size:16px;"><strong style="color:#24292f;font-weight:600;">Key responsibility:</strong> Headroom scores each record of a tool output against the user's request and the tool call's arguments. Records above this cut stay verbatim, while the low-value tail below it gets compressed or dropped before reaching the LLM.</li>
+      <li style="line-height:1.7;font-size:16px;"><strong style="color:#24292f;font-weight:600;">The clever part:</strong> This is Otsu's method, borrowed from image thresholding, so the cut adapts to each output instead of being a fixed constant. Running sums make every candidate cut cost O(1), so the whole search is one pass after sorting.</li>
+    </ul>
+
+    <div style="height:1px;background-color:#d0d7de;margin:24px 0;"></div>
+
+    <h3 style="font-family:Georgia,'Times New Roman',serif;font-size:20px;font-weight:600;color:#24292f;margin:0 0 16px 0;">Project Context</h3>
+    <p style="margin:0 0 32px 0;font-size:16px;color:#57606a;line-height:1.7;">
+      From <a href="https://github.com/headroomlabs-ai/headroom" style="color:#0969da;text-decoration:none;">headroomlabs-ai/headroom</a> — <a href="https://github.com/headroomlabs-ai/headroom/blob/main/headroom/transforms/relevance_split.py#L110-L127" style="color:#0969da;text-decoration:none;">headroom/transforms/relevance_split.py</a>. Headroom is an open-source library, proxy and MCP server that compresses tool outputs, logs, files and retrieved documents before they reach an LLM, cutting the tokens that coding agents spend without changing their answers.
+    </p>
+
+    <div style="padding-top:20px;border-top:1px solid #d0d7de;font-size:13px;color:#57606a;">
+      LANGUAGES_LIST | <a href="https://iris-codes.com/snippet/unsubscribe?token=UNSUBSCRIBE_TOKEN" style="color:#57606a;text-decoration:none;">Unsubscribe</a>
+    </div>
+
+  </div>
+</body>
+</html>

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body style="margin:0;padding:0;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.6;color:#24292f;background:#ffffff;">
+  <div style="max-width:480px;margin:0 auto;padding:20px;">
+
+    <div style="font-family:'Consolas',Verdana;font-size:13px;line-height:1.5;color:#000000;white-space:pre;"><span style="color:#0000ff;">static</span> <span style="color:#267f99;">size_t</span> <span style="color:#795e26;">writeAlphabet</span>(
+        <span style="color:#267f99;">uint16_t</span>* <span style="color:#001080;">dstAlphabet</span>,
+        <span style="color:#267f99;">size_t</span> <span style="color:#001080;">alphabetCapacity</span>,
+        <span style="color:#267f99;">uint8_t</span> <span style="color:#001080;">present</span>[<span style="color:#001080;">TOK2_CARDINALITY_MAX</span>])
+{
+    (<span style="color:#267f99;">void</span>)<span style="color:#001080;">alphabetCapacity</span>;
+    <span style="color:#795e26;">assert</span>(<span style="color:#001080;">dstAlphabet</span> != <span style="color:#0000ff;">NULL</span>);
+    <span style="color:#795e26;">assert</span>(<span style="color:#001080;">present</span> != <span style="color:#0000ff;">NULL</span>);
+    <span style="color:#267f99;">size_t</span> <span style="color:#001080;">index</span> = <span style="color:#098658;">0</span>;
+    <span style="color:#af00db;">for</span> (<span style="color:#267f99;">int</span> <span style="color:#001080;">ai</span> = <span style="color:#098658;">0</span>; <span style="color:#001080;">ai</span> &lt; <span style="color:#001080;">TOK2_CARDINALITY_MAX</span>; <span style="color:#001080;">ai</span>++) {
+        <span style="color:#af00db;">if</span> (<span style="color:#001080;">present</span>[<span style="color:#001080;">ai</span>]) {
+            <span style="color:#001080;">present</span>[<span style="color:#001080;">ai</span>] = (<span style="color:#267f99;">uint8_t</span>)<span style="color:#001080;">index</span>;
+            <span style="color:#795e26;">assert</span>(<span style="color:#001080;">index</span> &lt; <span style="color:#001080;">alphabetCapacity</span>);
+            <span style="color:#001080;">dstAlphabet</span>[<span style="color:#001080;">index</span>] = (<span style="color:#267f99;">uint16_t</span>)<span style="color:#001080;">ai</span>;
+            <span style="color:#001080;">index</span>++;
+        }
+    }
+    <span style="color:#795e26;">assert</span>(<span style="color:#001080;">index</span> &lt;= <span style="color:#098658;">256</span>);
+    <span style="color:#af00db;">return</span> <span style="color:#001080;">index</span>;
+}</div>
+
+    <br><br><br>
+
+    <p style="font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:20px;text-align:center;margin:0 0 24px 0;">Before scrolling: what does this do?</p>
+
+    <div style="text-align:center;padding:32px 0;margin-bottom:48px;">
+      <div style="width:4px;height:4px;background-color:#6e7781;border-radius:50%;opacity:0.4;margin:0 auto 8px;"></div>
+      <div style="width:4px;height:4px;background-color:#6e7781;border-radius:50%;opacity:0.4;margin:0 auto 8px;"></div>
+      <div style="width:4px;height:4px;background-color:#6e7781;border-radius:50%;opacity:0.4;margin:0 auto;"></div>
+    </div>
+
+    <h3 style="font-family:Georgia,'Times New Roman',serif;font-size:20px;font-weight:600;color:#24292f;margin:0 0 16px 0;">The Breakdown</h3>
+    <ul style="list-style:none;padding:0;margin:0;">
+      <li style="margin-bottom:24px;line-height:1.7;font-size:16px;"><strong style="color:#24292f;font-weight:600;">What it does:</strong> Walks a 65,536-entry table of 0/1 flags marking which 16-bit symbols occur; for each symbol present, appends it to the alphabet and overwrites its flag with that symbol's new index, then returns the alphabet size.</li>
+      <li style="margin-bottom:24px;line-height:1.7;font-size:16px;"><strong style="color:#24292f;font-weight:600;">Key responsibility:</strong> OpenZL's tokenize codec turns 16-bit values with at most 256 distinct symbols into one-byte indexes plus a small alphabet. The rewritten table then maps every input symbol to its byte in a single later pass.</li>
+      <li style="line-height:1.7;font-size:16px;"><strong style="color:#24292f;font-weight:600;">The clever part:</strong> The 64 KB presence table becomes the lookup table itself, so no second map is allocated. Scanning values in numeric order also yields a sorted alphabet for free, which is essentially a counting sort hidden inside the bookkeeping.</li>
+    </ul>
+
+    <div style="height:1px;background-color:#d0d7de;margin:24px 0;"></div>
+
+    <h3 style="font-family:Georgia,'Times New Roman',serif;font-size:20px;font-weight:600;color:#24292f;margin:0 0 16px 0;">Project Context</h3>
+    <p style="margin:0 0 32px 0;font-size:16px;color:#57606a;line-height:1.7;">
+      From <a href="https://github.com/meta/openzl" style="color:#0969da;text-decoration:none;">meta/openzl</a> — <a href="https://github.com/meta/openzl/blob/dev/src/openzl/codecs/tokenize/encode_tokenize2to1_kernel.c#L57-L76" style="color:#0969da;text-decoration:none;">src/openzl/codecs/tokenize/encode_tokenize2to1_kernel.c</a>. OpenZL is Meta's open-source lossless compression framework: it parses structured data such as columns, numeric arrays and records into typed streams, then compresses each stream with a graph of codecs suited to that kind of data.
+    </p>
+
+    <div style="padding-top:20px;border-top:1px solid #d0d7de;font-size:13px;color:#57606a;">
+      LANGUAGES_LIST | <a href="https://iris-codes.com/snippet/unsubscribe?token=UNSUBSCRIBE_TOKEN" style="color:#57606a;text-decoration:none;">Unsubscribe</a>
+    </div>
+
+  </div>
+</body>
+</html>

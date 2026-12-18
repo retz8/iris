@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body style="margin:0;padding:0;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.6;color:#24292f;background:#ffffff;">
+  <div style="max-width:480px;margin:0 auto;padding:20px;">
+
+    <div style="font-family:'Consolas',Verdana;font-size:13px;line-height:1.5;color:#000000;white-space:pre;"><span style="color:#001080;">arr</span>.<span style="color:#001080;">push</span> = <span style="color:#0000ff;">function</span> (...<span style="color:#001080;">chunks</span>: <span style="color:#267f99;">RscEmbeddedChunk</span>[]): <span style="color:#267f99;">number</span> {
+  <span style="color:#0000ff;">const</span> <span style="color:#001080;">length</span> = <span style="color:#267f99;">Array</span>.<span style="color:#001080;">prototype</span>.<span style="color:#001080;">push</span>.<span style="color:#795e26;">apply</span>(<span style="color:#0000ff;">this</span>, <span style="color:#001080;">chunks</span>);
+
+  <span style="color:#af00db;">if</span> (<span style="color:#001080;">closed</span>) <span style="color:#af00db;">return</span> <span style="color:#001080;">length</span>;
+
+  <span style="color:#af00db;">for</span> (<span style="color:#0000ff;">const</span> <span style="color:#001080;">chunk</span> <span style="color:#0000ff;">of</span> <span style="color:#001080;">chunks</span>) {
+    <span style="color:#001080;">controller</span>.<span style="color:#795e26;">enqueue</span>(<span style="color:#795e26;">decodeRscEmbeddedChunk</span>(<span style="color:#001080;">chunk</span>));
+  }
+
+  <span style="color:#af00db;">if</span> (<span style="color:#001080;">liveRuntimeRsc</span>?.<span style="color:#001080;">done</span> || <span style="color:#001080;">vinext</span>.<span style="color:#001080;">__VINEXT_RSC_DONE__</span>) {
+    <span style="color:#795e26;">closeOnce</span>();
+  }
+
+  <span style="color:#af00db;">return</span> <span style="color:#001080;">length</span>;
+};</div>
+
+    <br><br><br>
+
+    <p style="font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:20px;text-align:center;margin:0 0 24px 0;">Before scrolling: what does this do?</p>
+
+    <div style="text-align:center;padding:32px 0;margin-bottom:48px;">
+      <div style="width:4px;height:4px;background-color:#6e7781;border-radius:50%;opacity:0.4;margin:0 auto 8px;"></div>
+      <div style="width:4px;height:4px;background-color:#6e7781;border-radius:50%;opacity:0.4;margin:0 auto 8px;"></div>
+      <div style="width:4px;height:4px;background-color:#6e7781;border-radius:50%;opacity:0.4;margin:0 auto;"></div>
+    </div>
+
+    <h3 style="font-family:Georgia,'Times New Roman',serif;font-size:20px;font-weight:600;color:#24292f;margin:0 0 16px 0;">The Breakdown</h3>
+    <ul style="list-style:none;padding:0;margin:0;">
+      <li style="margin-bottom:24px;line-height:1.7;font-size:16px;"><strong style="color:#24292f;font-weight:600;">What it does:</strong> Replaces push on the global array of RSC chunks: each call still stores the chunks in the array, then forwards them, decoded, into the ReadableStream React reads, and closes the stream once the server's done flag is set.</li>
+      <li style="margin-bottom:24px;line-height:1.7;font-size:16px;"><strong style="color:#24292f;font-weight:600;">Key responsibility:</strong> On first load the server streams HTML with the React Server Components payload split across inline script tags. This bridge feeds those chunks to the browser entry, so React can hydrate the page while the HTML is still arriving.</li>
+      <li style="line-height:1.7;font-size:16px;"><strong style="color:#24292f;font-weight:600;">The clever part:</strong> Chunks pushed before the bundle loaded already sit in the array and are replayed first; this push then catches every later script. The HTML parser running each script drives the stream, so no polling or timer is needed.</li>
+    </ul>
+
+    <div style="height:1px;background-color:#d0d7de;margin:24px 0;"></div>
+
+    <h3 style="font-family:Georgia,'Times New Roman',serif;font-size:20px;font-weight:600;color:#24292f;margin:0 0 16px 0;">Project Context</h3>
+    <p style="margin:0 0 32px 0;font-size:16px;color:#57606a;line-height:1.7;">
+      From <a href="https://github.com/cloudflare/vinext" style="color:#0969da;text-decoration:none;">cloudflare/vinext</a> — <a href="https://github.com/cloudflare/vinext/blob/main/packages/vinext/src/server/app-browser-stream.ts#L113-L127" style="color:#0969da;text-decoration:none;">packages/vinext/src/server/app-browser-stream.ts</a>. vinext is Cloudflare's open-source Vite plugin that reimplements the Next.js App Router and Pages Router APIs, so existing Next.js apps can build with Vite and deploy to Cloudflare Workers and other platforms.
+    </p>
+
+    <div style="padding-top:20px;border-top:1px solid #d0d7de;font-size:13px;color:#57606a;">
+      LANGUAGES_LIST | <a href="https://iris-codes.com/snippet/unsubscribe?token=UNSUBSCRIBE_TOKEN" style="color:#57606a;text-decoration:none;">Unsubscribe</a>
+    </div>
+
+  </div>
+</body>
+</html>

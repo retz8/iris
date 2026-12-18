@@ -1472,5 +1472,41 @@
     "snippets": [
       "Genymobile/scrcpy/blob/master/app/src/controller.c"
     ]
+  },
+  "ministackorg/ministack": {
+    "count": 1,
+    "snippets": [
+      "ministackorg/ministack/blob/main/ministack/services/sqs.py"
+    ]
+  },
+  "headroomlabs-ai/headroom": {
+    "count": 1,
+    "snippets": [
+      "headroomlabs-ai/headroom/blob/main/headroom/transforms/relevance_split.py"
+    ]
+  },
+  "anomalyco/tear": {
+    "count": 1,
+    "snippets": [
+      "anomalyco/tear/blob/dev/hosts/typescript/src/tasks.ts"
+    ]
+  },
+  "cloudflare/vinext": {
+    "count": 1,
+    "snippets": [
+      "cloudflare/vinext/blob/main/packages/vinext/src/server/app-browser-stream.ts"
+    ]
+  },
+  "jonathanmuller/NoModem": {
+    "count": 1,
+    "snippets": [
+      "jonathanmuller/NoModem/blob/main/apps/cell_scan/main/pss.c"
+    ]
+  },
+  "meta/openzl": {
+    "count": 1,
+    "snippets": [
+      "meta/openzl/blob/dev/src/openzl/codecs/tokenize/encode_tokenize2to1_kernel.c"
+    ]
   }
 }

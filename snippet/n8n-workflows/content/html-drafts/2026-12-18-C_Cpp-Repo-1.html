@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body style="margin:0;padding:0;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.6;color:#24292f;background:#ffffff;">
+  <div style="max-width:480px;margin:0 auto;padding:20px;">
+
+    <div style="font-family:'Consolas',Verdana;font-size:13px;line-height:1.5;color:#000000;white-space:pre;"><span style="color:#267f99;">int</span> <span style="color:#001080;">count</span> = <span style="color:#098658;">0</span>;
+<span style="color:#af00db;">for</span> (<span style="color:#267f99;">int</span> <span style="color:#001080;">base</span> = <span style="color:#001080;">phase</span>; <span style="color:#001080;">base</span> + <span style="color:#001080;">taps</span> &lt;= <span style="color:#001080;">n</span>; <span style="color:#001080;">base</span> += <span style="color:#001080;">d</span>, <span style="color:#001080;">count</span>++) {
+    <span style="color:#267f99;">int32_t</span> <span style="color:#001080;">ai</span> = <span style="color:#098658;">0</span>, <span style="color:#001080;">aq</span> = <span style="color:#098658;">0</span>;
+    <span style="color:#af00db;">for</span> (<span style="color:#267f99;">int</span> <span style="color:#001080;">t</span> = <span style="color:#098658;">0</span>; <span style="color:#001080;">t</span> &lt; <span style="color:#001080;">taps</span>; <span style="color:#001080;">t</span>++) {
+        <span style="color:#0000ff;">const</span> <span style="color:#267f99;">int</span> <span style="color:#001080;">w</span> = <span style="color:#001080;">t</span> &lt; <span style="color:#001080;">d</span> ? <span style="color:#001080;">t</span> + <span style="color:#098658;">1</span> : <span style="color:#001080;">taps</span> - <span style="color:#001080;">t</span>;
+        <span style="color:#001080;">ai</span> += <span style="color:#001080;">w</span> * ((<span style="color:#267f99;">int32_t</span>)(<span style="color:#001080;">words</span>[<span style="color:#001080;">base</span> + <span style="color:#001080;">t</span>] &lt;&lt; <span style="color:#098658;">12</span>) &gt;&gt; <span style="color:#098658;">22</span>);
+        <span style="color:#001080;">aq</span> += <span style="color:#001080;">w</span> * ((<span style="color:#267f99;">int32_t</span>)(<span style="color:#001080;">words</span>[<span style="color:#001080;">base</span> + <span style="color:#001080;">t</span>] &lt;&lt; <span style="color:#098658;">22</span>) &gt;&gt; <span style="color:#098658;">22</span>);
+    }
+    <span style="color:#001080;">out</span>[<span style="color:#098658;">2</span> * <span style="color:#001080;">count</span>] = (<span style="color:#267f99;">float</span>)<span style="color:#001080;">ai</span> * <span style="color:#001080;">scale</span> - <span style="color:#001080;">mi</span>;
+    <span style="color:#001080;">out</span>[<span style="color:#098658;">2</span> * <span style="color:#001080;">count</span> + <span style="color:#098658;">1</span>] = (<span style="color:#267f99;">float</span>)<span style="color:#001080;">aq</span> * <span style="color:#001080;">scale</span> - <span style="color:#001080;">mq</span>;
+}
+<span style="color:#af00db;">return</span> <span style="color:#001080;">count</span>;</div>
+
+    <br><br><br>
+
+    <p style="font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:20px;text-align:center;margin:0 0 24px 0;">Before scrolling: what does this do?</p>
+
+    <div style="text-align:center;padding:32px 0;margin-bottom:48px;">
+      <div style="width:4px;height:4px;background-color:#6e7781;border-radius:50%;opacity:0.4;margin:0 auto 8px;"></div>
+      <div style="width:4px;height:4px;background-color:#6e7781;border-radius:50%;opacity:0.4;margin:0 auto 8px;"></div>
+      <div style="width:4px;height:4px;background-color:#6e7781;border-radius:50%;opacity:0.4;margin:0 auto;"></div>
+    </div>
+
+    <h3 style="font-family:Georgia,'Times New Roman',serif;font-size:20px;font-weight:600;color:#24292f;margin:0 0 16px 0;">The Breakdown</h3>
+    <ul style="list-style:none;padding:0;margin:0;">
+      <li style="margin-bottom:24px;line-height:1.7;font-size:16px;"><strong style="color:#24292f;font-weight:600;">What it does:</strong> Shrinks a raw I/Q capture by a factor d: every d samples it sums 2d-1 samples with triangular weights rising to d and back, unpacking each 10-bit I and Q with shifts, then scales and removes DC.</li>
+      <li style="margin-bottom:24px;line-height:1.7;font-size:16px;"><strong style="color:#24292f;font-weight:600;">Key responsibility:</strong> The ESP32-S3 Wi-Fi radio captures at 16 MS/s, but NoModem's LTE cell search runs at 1 MS/s. This produces that slower stream, in which it hunts for a cell's synchronization signal before it can attach to the network.</li>
+      <li style="line-height:1.7;font-size:16px;"><strong style="color:#24292f;font-weight:600;">The clever part:</strong> A triangle is two moving averages convolved, so this is a two-stage CIC filter with no recursion. Shifting left then arithmetic-shifting right sign-extends each packed 10-bit field without masks, and 1/d^2 cancels the filter gain.</li>
+    </ul>
+
+    <div style="height:1px;background-color:#d0d7de;margin:24px 0;"></div>
+
+    <h3 style="font-family:Georgia,'Times New Roman',serif;font-size:20px;font-weight:600;color:#24292f;margin:0 0 16px 0;">Project Context</h3>
+    <p style="margin:0 0 32px 0;font-size:16px;color:#57606a;line-height:1.7;">
+      From <a href="https://github.com/jonathanmuller/NoModem" style="color:#0969da;text-decoration:none;">jonathanmuller/NoModem</a> — <a href="https://github.com/jonathanmuller/NoModem/blob/main/apps/cell_scan/main/pss.c#L102-L113" style="color:#0969da;text-decoration:none;">apps/cell_scan/main/pss.c</a>. NoModem is open-source firmware that turns the Wi-Fi radio of a $5 ESP32-S3 into a software-defined LTE phone with a SoftSIM, giving it real IP connectivity on a mobile network with no modem chip and no SIM card.
+    </p>
+
+    <div style="padding-top:20px;border-top:1px solid #d0d7de;font-size:13px;color:#57606a;">
+      LANGUAGES_LIST | <a href="https://iris-codes.com/snippet/unsubscribe?token=UNSUBSCRIBE_TOKEN" style="color:#57606a;text-decoration:none;">Unsubscribe</a>
+    </div>
+
+  </div>
+</body>
+</html>
