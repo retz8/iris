@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body style="margin:0;padding:0;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.6;color:#24292f;background:#ffffff;">
+  <div style="max-width:480px;margin:0 auto;padding:20px;">
+
+    <div style="font-family:'Consolas',Verdana;font-size:13px;line-height:1.5;color:#000000;white-space:pre;"><span style="color:#af00db;">if</span> <span style="color:#001080;">offset</span> <span style="color:#0000ff;">in</span> <span style="color:#001080;">cache</span>:
+    <span style="color:#001080;">result</span> = <span style="color:#001080;">cache</span>[<span style="color:#001080;">offset</span>]
+    <span style="color:#af00db;">if</span> <span style="color:#001080;">result</span> <span style="color:#0000ff;">is</span> <span style="color:#0000ff;">None</span>:
+        <span style="color:#af00db;">raise</span> <span style="color:#001080;">struct</span>.<span style="color:#795e26;">error</span>(
+            <span style="color:#a31515;">f"unpack encountered domain name loop"</span>
+        )
+<span style="color:#af00db;">else</span>:
+    <span style="color:#001080;">cache</span>[<span style="color:#001080;">offset</span>] = <span style="color:#0000ff;">None</span>  <span style="color:#6a9955;"># this will indicate that the</span>
+                          <span style="color:#6a9955;"># offset is being unpacked</span>
+    <span style="color:#001080;">start_offset</span> = <span style="color:#001080;">offset</span>
+    <span style="color:#001080;">labels</span> = []
+    <span style="color:#af00db;">while</span> <span style="color:#0000ff;">True</span>:
+        (<span style="color:#001080;">size</span>,) = <span style="color:#001080;">_LABEL_SIZE</span>.<span style="color:#795e26;">unpack_from</span>(<span style="color:#001080;">buffer</span>, <span style="color:#001080;">offset</span>)
+        <span style="color:#af00db;">if</span> <span style="color:#001080;">size</span> &amp; <span style="color:#001080;">_POINTER_INDICATOR</span> == <span style="color:#001080;">_POINTER_INDICATOR</span>:
+            (<span style="color:#001080;">pointer</span>,) = <span style="color:#001080;">_POINTER_OFFSET</span>.<span style="color:#795e26;">unpack_from</span>(
+                <span style="color:#001080;">buffer</span>, <span style="color:#001080;">offset</span>
+            )
+            <span style="color:#001080;">offset</span> += <span style="color:#001080;">_POINTER_OFFSET</span>.<span style="color:#001080;">size</span>
+            <span style="color:#001080;">label</span>, <span style="color:#001080;">_</span> = <span style="color:#795e26;">unpack_from_with_compression</span>(
+                <span style="color:#001080;">buffer</span>,
+                <span style="color:#001080;">pointer</span> &amp; ~(<span style="color:#001080;">_POINTER_INDICATOR</span> &lt;&lt; <span style="color:#098658;">8</span>),
+                <span style="color:#001080;">cache</span>
+            )
+            <span style="color:#001080;">labels</span>.<span style="color:#795e26;">append</span>(<span style="color:#001080;">label</span>)
+            <span style="color:#af00db;">break</span>
+        <span style="color:#af00db;">else</span>:
+            <span style="color:#001080;">offset</span> += <span style="color:#795e26;">_unpack_label_into</span>(
+                <span style="color:#001080;">labels</span>, <span style="color:#001080;">buffer</span>, <span style="color:#001080;">offset</span>
+            )
+            <span style="color:#af00db;">if</span> <span style="color:#001080;">size</span> == <span style="color:#098658;">0</span>:
+                <span style="color:#af00db;">break</span>
+    <span style="color:#001080;">result</span> = <span style="color:#a31515;">"."</span>.<span style="color:#795e26;">join</span>(<span style="color:#001080;">labels</span>), (<span style="color:#001080;">offset</span> - <span style="color:#001080;">start_offset</span>)
+    <span style="color:#001080;">cache</span>[<span style="color:#001080;">start_offset</span>] = <span style="color:#001080;">result</span>
+<span style="color:#af00db;">return</span> <span style="color:#001080;">result</span></div>
+
+    <br><br><br>
+
+    <p style="font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:20px;text-align:center;margin:0 0 24px 0;">Before scrolling: what does this do?</p>
+
+    <div style="text-align:center;padding:32px 0;margin-bottom:48px;">
+      <div style="width:4px;height:4px;background-color:#6e7781;border-radius:50%;opacity:0.4;margin:0 auto 8px;"></div>
+      <div style="width:4px;height:4px;background-color:#6e7781;border-radius:50%;opacity:0.4;margin:0 auto 8px;"></div>
+      <div style="width:4px;height:4px;background-color:#6e7781;border-radius:50%;opacity:0.4;margin:0 auto;"></div>
+    </div>
+
+    <h3 style="font-family:Georgia,'Times New Roman',serif;font-size:20px;font-weight:600;color:#24292f;margin:0 0 16px 0;">The Breakdown</h3>
+    <ul style="list-style:none;padding:0;margin:0;">
+      <li style="margin-bottom:24px;line-height:1.7;font-size:16px;"><strong style="color:#24292f;font-weight:600;">What it does:</strong> Reads a domain name from a DNS packet one label at a time. When it meets a two-byte pointer, it jumps to the earlier offset and reads the rest there, then joins the labels and caches the result.</li>
+      <li style="margin-bottom:24px;line-height:1.7;font-size:16px;"><strong style="color:#24292f;font-weight:600;">Key responsibility:</strong> mitmproxy calls this whenever it decodes a DNS message, for every question and record name. DNS packets avoid repeating names by pointing back to earlier ones, and they arrive from the network, so a malformed packet must fail cleanly.</li>
+      <li style="line-height:1.7;font-size:16px;"><strong style="color:#24292f;font-weight:600;">The clever part:</strong> The cache doubles as a loop detector. Storing None before decoding marks an offset as in progress, so if a pointer leads back to it, a crafted packet raises an error instead of sending the parser into endless recursion.</li>
+    </ul>
+
+    <div style="height:1px;background-color:#d0d7de;margin:24px 0;"></div>
+
+    <h3 style="font-family:Georgia,'Times New Roman',serif;font-size:20px;font-weight:600;color:#24292f;margin:0 0 16px 0;">Project Context</h3>
+    <p style="margin:0 0 32px 0;font-size:16px;color:#57606a;line-height:1.7;">
+      From <a href="https://github.com/mitmproxy/mitmproxy" style="color:#0969da;text-decoration:none;">mitmproxy/mitmproxy</a> — <a href="https://github.com/mitmproxy/mitmproxy/blob/main/mitmproxy/net/dns/domain_names.py#L41-L65" style="color:#0969da;text-decoration:none;">mitmproxy/net/dns/domain_names.py</a>. mitmproxy is a free, open-source proxy that developers and security researchers use to intercept, inspect, modify and replay HTTP, HTTPS, WebSocket and DNS traffic, for example to see what a mobile app really sends.
+    </p>
+
+    <div style="padding-top:20px;border-top:1px solid #d0d7de;font-size:13px;color:#57606a;">
+      LANGUAGES_LIST | <a href="https://iris-codes.com/snippet/unsubscribe?token=UNSUBSCRIBE_TOKEN" style="color:#57606a;text-decoration:none;">Unsubscribe</a>
+    </div>
+
+  </div>
+</body>
+</html>

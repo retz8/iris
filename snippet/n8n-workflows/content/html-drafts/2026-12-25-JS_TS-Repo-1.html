@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body style="margin:0;padding:0;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.6;color:#24292f;background:#ffffff;">
+  <div style="max-width:480px;margin:0 auto;padding:20px;">
+
+    <div style="font-family:'Consolas',Verdana;font-size:13px;line-height:1.5;color:#000000;white-space:pre;"><span style="color:#001080;">parser</span>.<span style="color:#001080;">oncloseobject</span> = () =&gt; {
+  <span style="color:#af00db;">if</span> (<span style="color:#001080;">objectDepth</span> === <span style="color:#098658;">1</span> &amp;&amp; <span style="color:#001080;">arrayDepth</span> === <span style="color:#098658;">1</span>) {
+    <span style="color:#6a9955;">// Completed a top-level item in the target array.</span>
+    <span style="color:#6a9955;">// parser.position is the 0-based index of the</span>
+    <span style="color:#6a9955;">// character AFTER the '}'.</span>
+    <span style="color:#001080;">lastCompleteEnd</span> = <span style="color:#001080;">parser</span>.<span style="color:#001080;">position</span>;
+  }
+  <span style="color:#001080;">objectDepth</span>--;
+};
+
+<span style="color:#001080;">parser</span>.<span style="color:#001080;">onvalue</span> = () =&gt; {
+  <span style="color:#6a9955;">// Primitive value at array top-level</span>
+  <span style="color:#6a9955;">// (number, string, bool, null)</span>
+  <span style="color:#af00db;">if</span> (<span style="color:#001080;">objectDepth</span> === <span style="color:#098658;">0</span> &amp;&amp; <span style="color:#001080;">arrayDepth</span> === <span style="color:#098658;">1</span>) {
+    <span style="color:#001080;">lastCompleteEnd</span> = <span style="color:#001080;">parser</span>.<span style="color:#001080;">position</span>;
+  }
+};
+
+<span style="color:#af00db;">try</span> {
+  <span style="color:#001080;">parser</span>.<span style="color:#795e26;">write</span>(<span style="color:#001080;">substr</span>);
+} <span style="color:#af00db;">catch</span> {
+  <span style="color:#6a9955;">// Partial JSON will throw; that's expected</span>
+}
+
+<span style="color:#af00db;">if</span> (<span style="color:#001080;">lastCompleteEnd</span> === -<span style="color:#098658;">1</span>) <span style="color:#af00db;">return</span> <span style="color:#0000ff;">null</span>;
+
+<span style="color:#6a9955;">// substr.substring(0, lastCompleteEnd) gives everything</span>
+<span style="color:#6a9955;">// from '[' up to and including '}'</span>
+<span style="color:#0000ff;">const</span> <span style="color:#001080;">arrayStr</span> = <span style="color:#001080;">substr</span>.<span style="color:#795e26;">substring</span>(<span style="color:#098658;">0</span>, <span style="color:#001080;">lastCompleteEnd</span>) + <span style="color:#a31515;">"]"</span>;
+<span style="color:#af00db;">try</span> {
+  <span style="color:#0000ff;">const</span> <span style="color:#001080;">items</span> = <span style="color:#267f99;">JSON</span>.<span style="color:#795e26;">parse</span>(<span style="color:#001080;">arrayStr</span>);
+  <span style="color:#af00db;">return</span> { <span style="color:#001080;">items</span>, <span style="color:#001080;">arrayClosed</span> };
+} <span style="color:#af00db;">catch</span> {
+  <span style="color:#af00db;">return</span> <span style="color:#0000ff;">null</span>;
+}</div>
+
+    <br><br><br>
+
+    <p style="font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:20px;text-align:center;margin:0 0 24px 0;">Before scrolling: what does this do?</p>
+
+    <div style="text-align:center;padding:32px 0;margin-bottom:48px;">
+      <div style="width:4px;height:4px;background-color:#6e7781;border-radius:50%;opacity:0.4;margin:0 auto 8px;"></div>
+      <div style="width:4px;height:4px;background-color:#6e7781;border-radius:50%;opacity:0.4;margin:0 auto 8px;"></div>
+      <div style="width:4px;height:4px;background-color:#6e7781;border-radius:50%;opacity:0.4;margin:0 auto;"></div>
+    </div>
+
+    <h3 style="font-family:Georgia,'Times New Roman',serif;font-size:20px;font-weight:600;color:#24292f;margin:0 0 16px 0;">The Breakdown</h3>
+    <ul style="list-style:none;padding:0;margin:0;">
+      <li style="margin-bottom:24px;line-height:1.7;font-size:16px;"><strong style="color:#24292f;font-weight:600;">What it does:</strong> Tracks where the last complete item of a half-streamed JSON array ended, cuts the text there, appends a closing bracket, and parses the result. Returns the finished items, or null when none is complete yet.</li>
+      <li style="margin-bottom:24px;line-height:1.7;font-size:16px;"><strong style="color:#24292f;font-weight:600;">Key responsibility:</strong> AG-UI's A2UI middleware watches an agent's tool call arguments as they stream in. Once the UI components are in, it uses this to send each finished data item, so lists fill in while the agent is still writing.</li>
+      <li style="line-height:1.7;font-size:16px;"><strong style="color:#24292f;font-weight:600;">The clever part:</strong> The streaming parser is used only for positions, never for its values. Finding a safe place to cut is the hard part; once that is known, one added bracket turns broken text into input JSON.parse accepts.</li>
+    </ul>
+
+    <div style="height:1px;background-color:#d0d7de;margin:24px 0;"></div>
+
+    <h3 style="font-family:Georgia,'Times New Roman',serif;font-size:20px;font-weight:600;color:#24292f;margin:0 0 16px 0;">Project Context</h3>
+    <p style="margin:0 0 32px 0;font-size:16px;color:#57606a;line-height:1.7;">
+      From <a href="https://github.com/ag-ui-protocol/ag-ui" style="color:#0969da;text-decoration:none;">ag-ui-protocol/ag-ui</a> — <a href="https://github.com/ag-ui-protocol/ag-ui/blob/main/middlewares/a2ui-middleware/src/json-extract.ts#L203-L234" style="color:#0969da;text-decoration:none;">middlewares/a2ui-middleware/src/json-extract.ts</a>. AG-UI is an open protocol that connects AI agents to the apps people use. Agents built with different frameworks emit the same typed events, so one frontend can show their text, tool calls and generated UI live.
+    </p>
+
+    <div style="padding-top:20px;border-top:1px solid #d0d7de;font-size:13px;color:#57606a;">
+      LANGUAGES_LIST | <a href="https://iris-codes.com/snippet/unsubscribe?token=UNSUBSCRIBE_TOKEN" style="color:#57606a;text-decoration:none;">Unsubscribe</a>
+    </div>
+
+  </div>
+</body>
+</html>

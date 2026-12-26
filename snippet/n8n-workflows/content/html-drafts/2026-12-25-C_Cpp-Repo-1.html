@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body style="margin:0;padding:0;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.6;color:#24292f;background:#ffffff;">
+  <div style="max-width:480px;margin:0 auto;padding:20px;">
+
+    <div style="font-family:'Consolas',Verdana;font-size:13px;line-height:1.5;color:#000000;white-space:pre;"><span style="color:#6a9955;">// O(1) while the successor stays the minimum, which is</span>
+<span style="color:#6a9955;">// every advance when chunks do not overlap.</span>
+<span style="color:#267f99;">void</span> <span style="color:#795e26;">replaceHeapTop</span>(
+    <span style="color:#001080;">std</span>::<span style="color:#001080;">vector</span>&lt;<span style="color:#001080;">CursorFrontier</span>&gt;&amp; <span style="color:#001080;">heap</span>,
+    <span style="color:#0000ff;">const</span> <span style="color:#001080;">CursorFrontier</span>&amp; <span style="color:#001080;">next</span>, <span style="color:#267f99;">bool</span> <span style="color:#001080;">has_next</span>) {
+  <span style="color:#af00db;">if</span> (<span style="color:#001080;">has_next</span>) {
+    <span style="color:#0000ff;">const</span> <span style="color:#001080;">std</span>::<span style="color:#267f99;">size_t</span> <span style="color:#001080;">n</span> = <span style="color:#001080;">heap</span>.<span style="color:#795e26;">size</span>();
+    <span style="color:#0000ff;">const</span> <span style="color:#267f99;">bool</span> <span style="color:#001080;">before_left</span> =
+        <span style="color:#001080;">n</span> &lt;= <span style="color:#098658;">1</span> || !<span style="color:#795e26;">frontierAfter</span>(<span style="color:#001080;">next</span>, <span style="color:#001080;">heap</span>[<span style="color:#098658;">1</span>]);
+    <span style="color:#0000ff;">const</span> <span style="color:#267f99;">bool</span> <span style="color:#001080;">before_right</span> =
+        <span style="color:#001080;">n</span> &lt;= <span style="color:#098658;">2</span> || !<span style="color:#795e26;">frontierAfter</span>(<span style="color:#001080;">next</span>, <span style="color:#001080;">heap</span>[<span style="color:#098658;">2</span>]);
+    <span style="color:#af00db;">if</span> (<span style="color:#001080;">before_left</span> &amp;&amp; <span style="color:#001080;">before_right</span>) {
+      <span style="color:#001080;">heap</span>.<span style="color:#795e26;">front</span>() = <span style="color:#001080;">next</span>;
+      <span style="color:#af00db;">return</span>;
+    }
+  }
+  <span style="color:#001080;">std</span>::<span style="color:#795e26;">pop_heap</span>(<span style="color:#001080;">heap</span>.<span style="color:#795e26;">begin</span>(), <span style="color:#001080;">heap</span>.<span style="color:#795e26;">end</span>(), <span style="color:#001080;">frontierAfter</span>);
+  <span style="color:#af00db;">if</span> (<span style="color:#001080;">has_next</span>) {
+    <span style="color:#001080;">heap</span>.<span style="color:#795e26;">back</span>() = <span style="color:#001080;">next</span>;
+    <span style="color:#001080;">std</span>::<span style="color:#795e26;">push_heap</span>(<span style="color:#001080;">heap</span>.<span style="color:#795e26;">begin</span>(), <span style="color:#001080;">heap</span>.<span style="color:#795e26;">end</span>(), <span style="color:#001080;">frontierAfter</span>);
+  } <span style="color:#af00db;">else</span> {
+    <span style="color:#001080;">heap</span>.<span style="color:#795e26;">pop_back</span>();
+  }
+}</div>
+
+    <br><br><br>
+
+    <p style="font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:20px;text-align:center;margin:0 0 24px 0;">Before scrolling: what does this do?</p>
+
+    <div style="text-align:center;padding:32px 0;margin-bottom:48px;">
+      <div style="width:4px;height:4px;background-color:#6e7781;border-radius:50%;opacity:0.4;margin:0 auto 8px;"></div>
+      <div style="width:4px;height:4px;background-color:#6e7781;border-radius:50%;opacity:0.4;margin:0 auto 8px;"></div>
+      <div style="width:4px;height:4px;background-color:#6e7781;border-radius:50%;opacity:0.4;margin:0 auto;"></div>
+    </div>
+
+    <h3 style="font-family:Georgia,'Times New Roman',serif;font-size:20px;font-weight:600;color:#24292f;margin:0 0 16px 0;">The Breakdown</h3>
+    <ul style="list-style:none;padding:0;margin:0;">
+      <li style="margin-bottom:24px;line-height:1.7;font-size:16px;"><strong style="color:#24292f;font-weight:600;">What it does:</strong> Replaces the earliest entry of a min-heap with the next row from the same chunk. If that row still comes before both children, it is written in place; otherwise the function falls back to a pop and a push.</li>
+      <li style="margin-bottom:24px;line-height:1.7;font-size:16px;"><strong style="color:#24292f;font-weight:600;">Key responsibility:</strong> PlotJuggler stores each topic as a series of chunks. Its read cursors keep one heap entry per chunk and call this after every row, so samples come out in time order even when late data made chunks overlap.</li>
+      <li style="line-height:1.7;font-size:16px;"><strong style="color:#24292f;font-weight:600;">The clever part:</strong> Recorded data mostly arrives in order, so the next row nearly always stays earliest. Checking just two children proves the heap is still valid, which turns the usual logarithmic pop and push into two comparisons and one assignment.</li>
+    </ul>
+
+    <div style="height:1px;background-color:#d0d7de;margin:24px 0;"></div>
+
+    <h3 style="font-family:Georgia,'Times New Roman',serif;font-size:20px;font-weight:600;color:#24292f;margin:0 0 16px 0;">Project Context</h3>
+    <p style="margin:0 0 32px 0;font-size:16px;color:#57606a;line-height:1.7;">
+      From <a href="https://github.com/PlotJuggler/PlotJuggler" style="color:#0969da;text-decoration:none;">PlotJuggler/PlotJuggler</a> — <a href="https://github.com/PlotJuggler/PlotJuggler/blob/main/pj_datastore/src/query.cpp#L57-L75" style="color:#0969da;text-decoration:none;">pj_datastore/src/query.cpp</a>. PlotJuggler is an open-source tool, popular with robotics engineers, for exploring logs and live data. You drag signals into plots, line up recordings from different runs, and view camera images and 3D scenes beside them.
+    </p>
+
+    <div style="padding-top:20px;border-top:1px solid #d0d7de;font-size:13px;color:#57606a;">
+      LANGUAGES_LIST | <a href="https://iris-codes.com/snippet/unsubscribe?token=UNSUBSCRIBE_TOKEN" style="color:#57606a;text-decoration:none;">Unsubscribe</a>
+    </div>
+
+  </div>
+</body>
+</html>

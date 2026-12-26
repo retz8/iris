@@ -1508,5 +1508,41 @@
     "snippets": [
       "meta/openzl/blob/dev/src/openzl/codecs/tokenize/encode_tokenize2to1_kernel.c"
     ]
+  },
+  "mitmproxy/mitmproxy": {
+    "count": 1,
+    "snippets": [
+      "mitmproxy/mitmproxy/blob/main/mitmproxy/net/dns/domain_names.py"
+    ]
+  },
+  "commaai/openpilot": {
+    "count": 1,
+    "snippets": [
+      "commaai/openpilot/blob/master/openpilot/common/pid.py"
+    ]
+  },
+  "ag-ui-protocol/ag-ui": {
+    "count": 1,
+    "snippets": [
+      "ag-ui-protocol/ag-ui/blob/main/middlewares/a2ui-middleware/src/json-extract.ts"
+    ]
+  },
+  "aidenybai/tla-ts": {
+    "count": 1,
+    "snippets": [
+      "aidenybai/tla-ts/blob/main/packages/tla-ts/src/fingerprints.ts"
+    ]
+  },
+  "PlotJuggler/PlotJuggler": {
+    "count": 1,
+    "snippets": [
+      "PlotJuggler/PlotJuggler/blob/main/pj_datastore/src/query.cpp"
+    ]
+  },
+  "jemalloc/jemalloc": {
+    "count": 1,
+    "snippets": [
+      "jemalloc/jemalloc/blob/dev/src/div.c"
+    ]
   }
 }
